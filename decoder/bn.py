@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+# Nimbus BridgeNet passive decoder: reads ebusd raw log, splits rolling broadcast frames
+# (2010/200f/2020/200e from any master to fe) into [ID][value] pairs, publishes to MQTT/HA.
+# Read-only: never sends anything on the eBUS.
+import os, re, json, time, signal
+import paho.mqtt.client as mqtt
+LOG=os.environ.get('BN_RAWLOG','/opt/ebusd/log/ebus_raw.log'); BASE=os.environ.get('BN_BASE',os.path.dirname(os.path.abspath(__file__)))
+MQTT_HOST=os.environ.get('BN_MQTT_HOST','localhost'); MQTT_USER=os.environ.get('BN_MQTT_USER','ebusd')
+MQTT_ENV=os.environ.get('BN_MQTT_ENV','/opt/ebusd/mqtt.env')   # file with EBUSD_MQTTPASS=... (same as the ebusd container)
+CAT=json.load(open(BASE+'/catalog.json',encoding='utf-8'))
+try: LENS=json.load(open(BASE+'/lens.json'))
+except Exception: LENS={}
+STATEF=BASE+'/state.json'
+STAT={0x10,0x0f}
+rx=re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ <([0-9a-f]+)')
+def unesc(h):
+    b=bytes.fromhex(h[:len(h)//2*2]); o=bytearray(); i=0
+    while i<len(b):
+        if b[i]==0xa9 and i+1<len(b): o.append(0xaa if b[i+1]==1 else 0xa9); i+=2
+        else: o.append(b[i]); i+=1
+    return bytes(o)
+def split(d,st):
+    def rec(i,acc):
+        if i==len(d): return acc
+        if i+2>len(d): return None
+        idh=d[i:i+2].hex()
+        for L in ([LENS[idh]] if idh in LENS else [2,1]):
+            j=i+2+L+st
+            if j<=len(d):
+                r=rec(j,acc+[(idh,d[i+2:i+2+L])])
+                if r is not None: return r
+        return None
+    return rec(0,[])
+pw=os.environ.get('BN_MQTT_PASS') or [l.split('=',1)[1].strip() for l in open(MQTT_ENV) if l.startswith('EBUSD_MQTTPASS=')][0]
+cl=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id='nimbus-bridgenet-decoder')
+cl.username_pw_set(MQTT_USER,pw); cl.will_set('nimbus_bn/status','offline',retain=True)
+DEV={'identifiers':['nimbus_bridgenet_decoder'],'name':'Nimbus BridgeNet dekodētājs','manufacturer':'local','model':'ebusd raw log decoder'}
+def discovery():
+    for idh,c in CAT.items():
+        if not c.get('ha'): continue
+        cfg={'name':c['name'],'unique_id':'nimbus_bn_'+idh,'object_id':'nimbus_bn_'+c['key'],
+             'state_topic':'nimbus_bn/'+idh,'value_template':'{{ value_json.v }}','json_attributes_topic':'nimbus_bn/'+idh,
+             'availability_topic':'nimbus_bn/status','device':DEV,'icon':c.get('icon','mdi:information-outline')}
+        if c.get('unit'): cfg['unit_of_measurement']=c['unit']
+        if c.get('unit')=='°C': cfg['device_class']='temperature'; cfg['state_class']='measurement'
+        if c.get('enum'): cfg['value_template']='{{ value_json.v }}'
+        cl.publish('homeassistant/sensor/nimbus_bn_%s/config'%idh,json.dumps(cfg,ensure_ascii=False),retain=True)
+EXTRA=[('2071','holiday','Atvaļinājums','mdi:airplane'),('sched_0f','buffer_schedule','Bufera grafiks tagad','mdi:calendar-clock'),('sched_01','z1_schedule','Z1 grafiks tagad','mdi:calendar-clock'),('sched_07','dhw_schedule','K\u016a grafiks tagad','mdi:calendar-clock')]
+def discovery_extra():
+    for t,k,nm,ic in EXTRA:
+        cfg={'name':nm,'unique_id':'nimbus_bn_'+k,'object_id':'nimbus_bn_'+k,'state_topic':'nimbus_bn/'+t,'value_template':'{{ value_json.v }}',
+             'json_attributes_topic':'nimbus_bn/'+t,'availability_topic':'nimbus_bn/status','device':DEV,'icon':ic}
+        cl.publish('homeassistant/sensor/nimbus_bn_%s/config'%k,json.dumps(cfg,ensure_ascii=False),retain=True)
+def discovery_clock():
+    cfg={'name':'Sensys pulkste\u0146a nob\u012bde','unique_id':'nimbus_bn_sensys_clock_offset','object_id':'nimbus_bn_sensys_clock_offset',
+         'state_topic':'nimbus_bn/clock','value_template':'{{ value_json.v }}','json_attributes_topic':'nimbus_bn/clock',
+         'availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:clock-alert-outline',
+         'unit_of_measurement':'s','device_class':'duration','state_class':'measurement'}
+    cl.publish('homeassistant/sensor/nimbus_bn_sensys_clock_offset/config',json.dumps(cfg,ensure_ascii=False),retain=True)
+HPS={'00':'gaidīšana (nav pieprasījuma)','02':'apkure','04':'KŪ uzsildīšana','14':'KŪ pieprasīts','16':'gaida (apkures pieprasījums)'}
+HP={'k':None,'pub':0}
+def discovery_hpstate():
+    cfg={'name':'Siltumsūkņa stāvoklis','unique_id':'nimbus_bn_hp_state','object_id':'nimbus_bn_hp_state',
+         'state_topic':'nimbus_bn/hp_state','value_template':'{{ value_json.v }}','json_attributes_topic':'nimbus_bn/hp_state',
+         'availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:heat-pump-outline'}
+    cl.publish('homeassistant/sensor/nimbus_bn_hp_state/config',json.dumps(cfg,ensure_ascii=False),retain=True)
+    cfg={'name':'4bfd (neatšifrēts)','unique_id':'nimbus_bn_4bfd','object_id':'nimbus_bn_4bfd',
+         'state_topic':'nimbus_bn/hp_state','value_template':'{{ value_json.v_4bfd }}',
+         'availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:help-circle-outline','state_class':'measurement'}
+    cl.publish('homeassistant/sensor/nimbus_bn_4bfd/config',json.dumps(cfg,ensure_ascii=False),retain=True)
+def hpstate(ts,b):
+    # Sensys(10) -> 18: 2000 c94b d140 4bfd 4cfd ; reply [mask][c94b][d140][4bfd LE][4cfd LE]
+    if len(b)<23 or b[14]!=0 or b[15]!=7 or b[16]!=0x0f: return
+    raw='%02x'%b[17]; v4=b[19]|(b[20]<<8); k=(raw,v4); now=time.time()
+    if k==HP['k'] and now-HP['pub']<1800: return
+    pubx('hp_state',{'v':HPS.get(raw,'nezināms (0x%s)'%raw),'c94b_hex':raw,'v_4bfd':v4,'d140':b[18],'ts':ts,
+         'avots':'Sensys (10) -> 18, 2000 c94b',
+         'nozime':'Siltumsūkņa darbības stāvoklis no c94b (novērots: 00, 02, 04, 14, 16). 4bfd: 10 parasti, 11/15 pie lielākas slodzes, nozīme nezināma.'})
+    HP['k']=k; HP['pub']=now
+def on_connect(c,u,f,rc,p=None):
+    c.publish('nimbus_bn/status','online',retain=True); discovery(); discovery_extra(); discovery_clock(); discovery_hpstate()
+cl.on_connect=on_connect
+cl.connect(MQTT_HOST,int(os.environ.get('BN_MQTT_PORT','1883')),60); cl.loop_start()
+state={}; last_pub={}
+try: state=json.load(open(STATEF))
+except Exception: pass
+def conv(idh,raw,L):
+    c=CAT.get(idh,{})
+    v=int.from_bytes(raw,'little',signed=(L==2 and c.get('signed',True)))
+    if c.get('fmt')=='hhmm': return '%02d:%02d'%(raw[1] if L==2 else 0,raw[0]), v
+    if c.get('enum'): return c['enum'].get(str(v),str(v)), v
+    s=c.get('scale',1)
+    return (round(v/s,2) if s!=1 else v), v
+def handle(ts,idh,raw,L,src,pb,mnmx=None):
+    val,rawv=conv(idh,raw,L)
+    e=state.setdefault(idh,{'n':0}); e['n']+=1; e.update({'raw':rawv,'len':L,'ts':ts,'src':src,'pb':pb})
+    if mnmx: e['min'],e['max']=mnmx
+    c=CAT.get(idh)
+    if c and c.get('ha'):
+        now=time.time(); key=(val,)
+        if last_pub.get(idh,(None,0))[0]!=key or now-last_pub[idh][1]>1800:
+            msg={'v':val,'raw':rawv,'ts':ts,'src':src,'pb':pb,'sensys':c.get('sensys',''),'nozime':c.get('desc',''),'rakstams':c.get('writable','')}
+            if mnmx:
+                s=c.get('scale',1); msg['min']=mnmx[0]/s if s!=1 else mnmx[0]; msg['max']=mnmx[1]/s if s!=1 else mnmx[1]
+            cl.publish('nimbus_bn/'+idh,json.dumps(msg,ensure_ascii=False),retain=True); last_pub[idh]=(key,now)
+SCHED={}
+try: SCHED=json.load(open(BASE+'/schedules.json'))
+except Exception: pass
+PROGS={'0f':'buferis','07':'KU','01':'Z1'}
+def pubx(topic,msg): cl.publish('nimbus_bn/'+topic,json.dumps(msg,ensure_ascii=False),retain=True)
+def holiday(ts,src,d):
+    st=d[0]; v={0:'mājās',3:'prom'}.get(st,str(st))
+    end=None if st==0 else '%02d.%02d.20%02d %02d:%02d'%(d[3],d[4],d[5],d[2],d[1])
+    key=(v,end)
+    if last_pub.get('2071',(None,0))[0]!=key or time.time()-last_pub['2071'][1]>1800:
+        pubx('2071',{'v':v,'beigas':end,'raw':d.hex(),'ts':ts,'src':src,'sensys':'galvenais ekrāns','nozime':'Atvaļinājuma režīms (0 = mājās, 3 = prom) un beigu laiks','rakstams':'jā, lietotājs (lietotne)'})
+        last_pub['2071']=(key,time.time())
+def bits(hx):
+    # 2051: 1 byte = 1 hour; low nibble = first half-hour. Returns 48 chars '1' comfort / '0' eco
+    b=bytes.fromhex(hx); return ''.join(('1' if x&0x0f else '0')+('1' if x>>4 else '0') for x in b)
+def periods(nib):
+    out=[];i=0
+    while i<48:
+        if nib[i]!='0':
+            j=i
+            while j<48 and nib[j]!='0': j+=1
+            out.append('%02d:%02d–%02d:%02d'%(i//2,30*(i%2),j//2,30*(j%2))); i=j
+        else: i+=1
+    return ', '.join(out) if out else 'nav'
+def sched(ts,src,d):
+    prog='%02x'%d[1]; day=d[0]&0x0f; half=d[0]>>4
+    SCHED.setdefault(prog,{}).setdefault(str(day),['','']); SCHED[prog][str(day)][half]=d[2:14].hex()
+    if prog in PROGS: publish_sched(prog)
+def publish_sched(prog):
+    lt=time.localtime(); day=str((lt.tm_wday+1)%7)   # 0 = svētdiena (pieņēmums)
+    h=SCHED.get(prog,{}).get(day)
+    if not h or not h[0] or not h[1]: return
+    nib=bits(h[0]+h[1]); idx=lt.tm_hour*2+(1 if lt.tm_min>=30 else 0)
+    week={}
+    for dd in range(7):
+        hh=SCHED.get(prog,{}).get(str(dd))
+        week[str(dd)]=bits(hh[0]+hh[1]) if hh and len(hh[0])==24 and len(hh[1])==24 else ''
+    now='komforts' if nib[idx]!='0' else 'eko'
+    key=(now,nib,json.dumps(week,sort_keys=True))
+    if last_pub.get('s'+prog,(None,0))[0]!=key or time.time()-last_pub['s'+prog][1]>600:
+        pubx('sched_'+prog,{'v':now,'sodien_komforts':periods(nib),'diena':int(day),'nedela':week,'nedela_teksts':{k:periods(v) if v else '?' for k,v in week.items()},'ts':time.strftime('%Y-%m-%d %H:%M:%S'),'sensys':'laika programmas','nozime':'Pēc grafika (2051, programma %s): komforts vai eko tagad; dienas indekss 0 = svētdiena (pieņēmums)'%prog,'rakstams':'jā, lietotājs (lietotne)'})
+        last_pub['s'+prog]=(key,time.time())
+CLK={'prev':None,'prevts':None,'off':None,'pub':0}
+def clock(ts_full,src,d):
+    # 2070 from Sensys (10): [min][hour][day][month][weekday][yy][?]; minute resolution.
+    # Offset is measured at each Sensys minute change: Sensys hh:mm:00 minus local time of the change.
+    import datetime as _dt
+    try:
+        st=_dt.datetime(2000+d[5],d[3],d[2],d[1],d[0])
+        lt=_dt.datetime.strptime(ts_full,'%Y-%m-%d %H:%M:%S.%f')
+    except Exception: return
+    if CLK['prev'] is not None and st!=CLK['prev'] and CLK['prevts'] is not None and (lt-CLK['prevts']).total_seconds()<60:
+        mid=CLK['prevts']+(lt-CLK['prevts'])/2
+        off=round((st-mid).total_seconds())
+        now=time.time()
+        if CLK['off'] is None or abs(off-CLK['off'])>=5 or now-CLK['pub']>1800:
+            pubx('clock',{'v':off,'sensys_laiks':st.strftime('%d.%m.%Y %H:%M'),'precizitate_s':round((lt-CLK['prevts']).total_seconds()/2),
+                          'ts':ts_full[:19],'src':src,'sensys':'19.0.3 / 19.0.x datums un laiks',
+                          'nozime':'Cik sekundes Sensys pulkstenis steidzas (+) vai atpaliek (-) pret VM NTP laiku'})
+            CLK['pub']=now
+        CLK['off']=off
+    CLK['prev']=st; CLK['prevts']=lt
+rx_own=re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ >(31fe2051[0-9a-f]+)')
+def process(line):
+    m=rx.search(line)
+    if not m:
+        # Our own schedule writes (ebusd, QQ=31, broadcast 2051): Sensys accepts them, so take them as current
+        mo=rx_own.search(line)
+        if mo:
+            b=unesc(mo.group(2))
+            if len(b)>=5+14 and b[4]==14: sched(mo.group(1),'31',b[5:19])
+        return
+    b=unesc(m.group(2))
+    if m.group(2).startswith('1018200008c94bd1404bfd4cfd'): hpstate(m.group(1),b); return
+    if len(b)<6 or b[1]!=0xfe or b[2]!=0x20: return
+    sb=b[3]; n=b[4]; d=b[5:5+n]
+    if len(d)<n: return
+    src='%02x'%b[0]; ts=m.group(1)
+    if sb==0x0e and n in (5,8):
+        L=(n-2)//3; LENS.setdefault(d[:2].hex(),L)
+        mn=int.from_bytes(d[2+L:2+2*L],'little',signed=(L==2)); mx=int.from_bytes(d[2+2*L:2+3*L],'little',signed=(L==2))
+        handle(ts,d[:2].hex(),d[2:2+L],L,src,'200e',(mn,mx)); return
+    if sb==0x70 and n==7 and b[0]==0x10: clock(line.split(' <')[0][-23:],src,d); return
+    if sb==0x71 and n>=6: holiday(ts,src,d); return
+    if sb==0x51 and n==14: sched(ts,src,d); return
+    if sb not in (0x10,0x0f,0x20): return
+    r=split(d,1 if sb in STAT else 0)
+    if r is None: return
+    for idh,v in r: handle(ts,idh,v,len(v),src,'20%02x'%sb)
+def follow():
+    f=None; ino=None; pos=0; lastsave=time.time()
+    while True:
+        try:
+            st=os.stat(LOG)
+            if f is None or st.st_ino!=ino or st.st_size<pos:
+                if f: f.close()
+                f=open(LOG,errors='ignore'); ino=st.st_ino
+                if pos==0 or st.st_size<pos: f.seek(0,2)   # start at end first time / after truncation
+                pos=f.tell()
+            line=f.readline()
+            if line:
+                pos=f.tell(); process(line); continue
+        except FileNotFoundError: pass
+        except Exception as ex: print('err',ex,flush=True)
+        if time.time()-lastsave>300:
+            json.dump(state,open(STATEF+'.tmp','w')); os.replace(STATEF+'.tmp',STATEF)
+            json.dump(LENS,open(BASE+'/lens.json.tmp','w')); os.replace(BASE+'/lens.json.tmp',BASE+'/lens.json')
+            json.dump(SCHED,open(BASE+'/schedules.json.tmp','w')); os.replace(BASE+'/schedules.json.tmp',BASE+'/schedules.json')
+            for p in PROGS: publish_sched(p)
+            lastsave=time.time()
+        time.sleep(0.5)
+signal.signal(signal.SIGTERM,lambda *a:(cl.publish('nimbus_bn/status','offline',retain=True),time.sleep(0.5),os._exit(0)))
+follow()

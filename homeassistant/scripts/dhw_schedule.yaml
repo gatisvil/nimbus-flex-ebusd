@@ -1,0 +1,118 @@
+# DHW schedule editor: compare a Home Assistant schedule helper with the Nimbus DHW program (2051, program 07)
+# and send only the half-days that differ.
+#
+# Needs:
+#   schedule.nimbus_ku_grafiks                     HA schedule helper (the wanted DHW comfort periods)
+#   input_text.nimbus_ku_grafiks_ha_kods           (max 255) HA schedule as 7 x 12 hex nibbles
+#   input_text.nimbus_ku_grafiks_statuss           (max 255) human-readable status
+#   sensor.nimbus_bridgenet_dekodetajs_ku_grafiks_tagad   from decoder/bn.py; attribute "nedela" =
+#       {"0": "<48 x 0/1>", ... "6": ...}, day 0 = Sunday, one char per half-hour
+#   ebusd message energymgr/dhw_schedule_set (see ebusd/nimbus_local.csv)
+#
+# The same pair exists for the buffer program (0f): copy, replace "ku" with "bufera", ";07;" with ";0f;"
+# and the topic with buffer_schedule_set.
+#
+# Limits: HA blocks are rounded to 30 min; max 4 comfort blocks per day (Sensys limit).
+# schedule.get_schedule returns 23:59:59.999999 for an end of 24:00 - handled below.
+
+nimbus_ku_grafiks_salidzinat:
+  alias: "Nimbus DHW schedule: compare"
+  description: >-
+    Reads the HA schedule, rounds it to 30 min, compares it with the Nimbus DHW program
+    (decoder) and writes the status. Sends nothing to the heat pump.
+  icon: mdi:calendar-search
+  mode: queued
+  sequence:
+    - action: schedule.get_schedule
+      response_variable: sch
+      target:
+        entity_id: schedule.nimbus_ku_grafiks
+    - variables:
+        r: |
+          {%- set s = sch['schedule.nimbus_ku_grafiks'] -%}
+          {%- set names = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'] -%}
+          {%- set lv = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] -%}
+          {%- set nb = nbv if nbv is defined else state_attr('sensor.nimbus_bridgenet_dekodetajs_ku_grafiks_tagad','nedela') or {} -%}
+          {%- set ns = namespace(hex=[], odd=[], many=[], diff=[], send=[], miss=false) -%}
+          {%- for d in range(7) -%}
+            {%- set iv = namespace(l=[]) -%}
+            {%- for b in s.get(names[d], []) -%}
+              {%- set f = b['from'] | string -%}{%- set t = '24:00:00' if (b['to'] | string)[0:5] == '23:59' else (b['to'] | string) -%}
+              {%- set fm = (f[0:2]|int)*60 + (f[3:5]|int) -%}{%- set tm = (t[0:2]|int)*60 + (t[3:5]|int) -%}
+              {%- if tm == 0 -%}{%- set tm = 1440 -%}{%- endif -%}
+              {%- if (f[3:5]|int) not in [0,30] or (t[3:5]|int) not in [0,30] -%}{%- set ns.odd = ns.odd + [lv[d]] -%}{%- endif -%}
+              {%- set iv.l = iv.l + [[(fm+15)//30, (tm+15)//30]] -%}
+            {%- endfor -%}
+            {%- set bs = namespace(s='') -%}
+            {%- for i in range(48) -%}
+              {%- set on = namespace(v='0') -%}
+              {%- for p in iv.l -%}{%- if p[0] <= i < p[1] -%}{%- set on.v = '1' -%}{%- endif -%}{%- endfor -%}
+              {%- set bs.s = bs.s ~ on.v -%}
+            {%- endfor -%}
+            {%- set bits = bs.s -%}
+            {%- if ('0' ~ bits).count('01') > 4 -%}{%- set ns.many = ns.many + [lv[d]] -%}{%- endif -%}
+            {%- set hx = namespace(s='') -%}
+            {%- for k in range(12) -%}{%- set hx.s = hx.s ~ '%x' | format(bits[k*4:k*4+4] | int(base=2)) -%}{%- endfor -%}
+            {%- set ns.hex = ns.hex + [hx.s] -%}
+            {%- set nbits = nb.get(d|string, '') -%}
+            {%- if nbits | length != 48 -%}{%- set ns.miss = true -%}{%- else -%}
+              {%- for h in [0,1] -%}
+                {%- if bits[h*24:h*24+24] != nbits[h*24:h*24+24] -%}
+                  {%- set ns.diff = ns.diff + [lv[d] ~ (' am' if h == 0 else ' pm')] -%}
+                  {%- set by = namespace(l=[]) -%}
+                  {%- for hr in range(12) -%}{%- set j = h*24 + hr*2 -%}{%- set by.l = by.l + ['%02x' | format((80 if bits[j+1]=='1' else 0) + (5 if bits[j]=='1' else 0))] -%}{%- endfor -%}
+                  {%- set ns.send = ns.send + ['%02x' | format(h*16 + d) ~ ';07;' ~ by.l | join(' ')] -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ {'hex': ns.hex | join(','), 'odd': ns.odd | unique | list, 'many': ns.many, 'diff': ns.diff, 'send': ns.send, 'miss': ns.miss} }}
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.nimbus_ku_grafiks_ha_kods
+      data:
+        value: "{{ r.hex }}"
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.nimbus_ku_grafiks_statuss
+      data:
+        value: >-
+          {%- set st = states('input_text.nimbus_ku_grafiks_statuss') -%}
+          {%- set dtxt = r.diff | join(', ') -%}
+          {%- set note = (' Rounded to 30 min: ' ~ r.odd | join(', ') ~ '.') if r.odd else '' -%}
+          {%- if r.miss -%}⏳ Nimbus schedule not read from Sensys yet.{{ note }}
+          {%- elif r.many -%}⛔ Too many comfort blocks (max 4 per day): {{ r.many | join(', ') }}.{{ note }}
+          {%- elif not r.diff -%}✅ Same as Nimbus.{{ note }}
+          {%- elif st.startswith('📤') and dtxt in st -%}{{ st }}
+          {%- else -%}⚠️ Differs: {{ dtxt }}.{{ note }}{%- endif -%}
+    - stop: result
+      response_variable: r
+
+nimbus_ku_grafiks_sutit:
+  alias: "Nimbus DHW schedule: send to heat pump"
+  description: >-
+    Sends (2051, program 07) only the half-days where the HA schedule differs from Nimbus.
+    Sends nothing if the Nimbus schedule is not known yet or a day has more than 4 comfort blocks.
+    WRITES TO THE HEAT PUMP.
+  icon: mdi:calendar-arrow-right
+  mode: single
+  sequence:
+    - action: script.nimbus_ku_grafiks_salidzinat
+      response_variable: r
+    - alias: Something to send and no errors
+      condition: template
+      value_template: "{{ not r.miss and not r.many and r.send | length > 0 }}"
+    - repeat:
+        for_each: "{{ r.send }}"
+        sequence:
+          - action: mqtt.publish
+            data:
+              topic: ebusd/energymgr/dhw_schedule_set/set
+              payload: "{{ repeat.item }}"
+          - delay:
+              seconds: 3
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.nimbus_ku_grafiks_statuss
+      data:
+        value: "📤 Sent {{ now().strftime('%d.%m. %H:%M') }}: {{ r.diff | join(', ') }}. Waiting for Sensys."

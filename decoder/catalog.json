@@ -1,0 +1,787 @@
+{
+ "6271": {
+  "key": "z1_t_day",
+  "name": "Z1 dienas temperatūra",
+  "desc": "Telpas mērķis Z1 komforta periodā (auto režīmā pēc laika programmas).",
+  "sensys": "4.0.0",
+  "writable": "jā, lietotājs (10–30 °C)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:white-balance-sunny"
+ },
+ "6371": {
+  "key": "z1_t_night",
+  "name": "Z1 nakts temperatūra",
+  "desc": "Telpas mērķis Z1 pazeminātajā periodā.",
+  "sensys": "4.0.1",
+  "writable": "jā, lietotājs (10–30 °C)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:weather-night"
+ },
+ "6571": {
+  "key": "z1_fixed_flow",
+  "name": "Z1 fiksētā turpgaita",
+  "desc": "Turpgaitas temperatūra Z1, ja termoregulācija izslēgta/fiksēta.",
+  "sensys": "4.0.2",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer"
+ },
+ "6471": {
+  "key": "z1_offset",
+  "name": "Z1 līknes nobīde",
+  "desc": "Paralēla apkures līknes nobīde Z1 (+ = siltāka turpgaita).",
+  "sensys": "4.2.3",
+  "writable": "jā (lietotne „heating flow offset”)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:arrow-up-down"
+ },
+ "6a71": {
+  "key": "z1_slope",
+  "name": "Z1 apkures līknes slīpums",
+  "desc": "Cik strauji Z1 turpgaita aug, ārā kļūstot aukstākam.",
+  "sensys": "4.2.2",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "scale": 100,
+  "icon": "mdi:chart-line"
+ },
+ "6071": {
+  "key": "z1_flow_max",
+  "name": "Z1 maks. turpgaita",
+  "desc": "Augšējā robeža Z1 turpgaitai (grīdas apkurei svarīga aizsardzība).",
+  "sensys": "4.2.5",
+  "writable": "jā, uzstādītājs — nemainīt bez vajadzības",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-chevron-up"
+ },
+ "6171": {
+  "key": "z1_flow_min",
+  "name": "Z1 min. turpgaita",
+  "desc": "Apakšējā robeža Z1 turpgaitai.",
+  "sensys": "4.2.6",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-chevron-down"
+ },
+ "c079": {
+  "key": "z1_thermoreg",
+  "name": "Z1 termoregulācijas tips",
+  "desc": "Kā Z1 aprēķina turpgaitu (0..4; 1 = āra sensors/līkne, 3 = Z1 vērtība). Precīza kodu nozīme vēl jāapstiprina.",
+  "sensys": "4.2.1",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:tune"
+ },
+ "c279": {
+  "key": "z1_room_infl",
+  "name": "Z1 telpas ietekme",
+  "desc": "Cik stipri telpas temperatūra koriģē Z1 turpgaitu (0..20).",
+  "sensys": "4.2.4",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:home-thermometer"
+ },
+ "ce79": {
+  "key": "z1_heat_req_mode",
+  "name": "Z1 siltuma pieprasījuma režīms",
+  "desc": "Kā Z1 nosaka siltuma pieprasījumu (0..2; 0 = standarta).",
+  "sensys": "4.2.9",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:fire"
+ },
+ "c679": {
+  "key": "z1_mode",
+  "name": "Z1 zonas režīms",
+  "desc": "Z1: heat = pastāvīgā temperatūra, auto = pēc laika programmas. Pārbaudīts 18.11.",
+  "sensys": "galvenais ekrāns / lietotne",
+  "writable": "jā, lietotājs (lietotne, HA climate)",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "2": "heat",
+   "3": "auto"
+  },
+  "icon": "mdi:calendar-clock"
+ },
+ "d579": {
+  "key": "z1_controller",
+  "name": "Z1 apkures regulators",
+  "desc": "Regulatora tips Z1 (0..2). Nozīme vēl jāapstiprina.",
+  "sensys": "4.8.3",
+  "writable": "jā, uzstādītājs — nemainīt",
+  "ha": false,
+  "signed": true,
+  "icon": "mdi:cog"
+ },
+ "0781": {
+  "key": "z1_autowinter",
+  "name": "Z1 automātiskais ziemas režīms",
+  "desc": "Vai Z1 pati ieslēdz apkuri pēc āra temperatūras (0/1).",
+  "sensys": "4.1.0",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "enum": {
+   "0": "izsl.",
+   "1": "iesl."
+  },
+  "icon": "mdi:snowflake"
+ },
+ "7971": {
+  "key": "z1_autowinter_thr",
+  "name": "Z1 ziemas režīma slieksnis",
+  "desc": "Āra temperatūra, zem kuras Z1 automātiski sāk apkuri.",
+  "sensys": "4.1.1",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10
+ },
+ "7a71": {
+  "key": "z1_autowinter_delay",
+  "name": "Z1 ziemas režīma aizture",
+  "desc": "Cik ilgi slieksnim jābūt šķērsotam, pirms Z1 pārslēdzas.",
+  "sensys": "4.1.2",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "unit": "min"
+ },
+ "0081": {
+  "key": "z1_temp_range",
+  "name": "Z1 temperatūras diapazons",
+  "desc": "0 = zema temperatūra (grīda), 1 = augsta (radiatori).",
+  "sensys": "4.2.0",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "0": "zema",
+   "1": "augsta"
+  },
+  "icon": "mdi:radiator"
+ },
+ "0881": {
+  "key": "z1_quick_setback",
+  "name": "Z1 ātrā nakts pazemināšana",
+  "desc": "Vai Z1 naktī ātri samazina turpgaitu (0/1).",
+  "sensys": "4.2.8",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "enum": {
+   "0": "izsl.",
+   "1": "iesl."
+  }
+ },
+ "6996": {
+  "key": "z1_room_setpoint",
+  "name": "Z1 pašreizējais telpas mērķis",
+  "desc": "Telpas mērķis, ko Z1 izmanto šobrīd (diena/nakts/manuāli).",
+  "sensys": "4.3.1",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:home-thermometer-outline"
+ },
+ "0191": {
+  "key": "z1_heat_request",
+  "name": "Z1 siltuma pieprasījums",
+  "desc": "Vai Z1 šobrīd pieprasa siltumu (termostats/telpa).",
+  "sensys": "4.3.4",
+  "writable": "nē (stāvoklis)",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "0": "nav",
+   "1": "ir"
+  },
+  "icon": "mdi:fire-circle"
+ },
+ "6197": {
+  "key": "z1_flow_target",
+  "name": "Z1 turpgaitas mērķis",
+  "desc": "Turpgaitas temperatūra, ko Z1 pieprasa šobrīd (aprēķināta no līknes).",
+  "sensys": "4.3.8",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-water"
+ },
+ "6272": {
+  "key": "z2_t_day",
+  "name": "Z2 dienas temperatūra",
+  "desc": "Telpas mērķis Z2 komforta periodā (auto režīmā pēc laika programmas).",
+  "sensys": "5.0.0",
+  "writable": "jā, lietotājs (10–30 °C)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:white-balance-sunny"
+ },
+ "6372": {
+  "key": "z2_t_night",
+  "name": "Z2 nakts temperatūra",
+  "desc": "Telpas mērķis Z2 pazeminātajā periodā.",
+  "sensys": "5.0.1",
+  "writable": "jā, lietotājs (10–30 °C)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:weather-night"
+ },
+ "6572": {
+  "key": "z2_fixed_flow",
+  "name": "Z2 fiksētā turpgaita",
+  "desc": "Turpgaitas temperatūra Z2, ja termoregulācija izslēgta/fiksēta.",
+  "sensys": "5.0.2",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer"
+ },
+ "6472": {
+  "key": "z2_offset",
+  "name": "Z2 līknes nobīde",
+  "desc": "Paralēla apkures līknes nobīde Z2 (+ = siltāka turpgaita).",
+  "sensys": "5.2.3",
+  "writable": "jā (lietotne „heating flow offset”)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:arrow-up-down"
+ },
+ "6a72": {
+  "key": "z2_slope",
+  "name": "Z2 apkures līknes slīpums",
+  "desc": "Cik strauji Z2 turpgaita aug, ārā kļūstot aukstākam.",
+  "sensys": "5.2.2",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "scale": 100,
+  "icon": "mdi:chart-line"
+ },
+ "6072": {
+  "key": "z2_flow_max",
+  "name": "Z2 maks. turpgaita",
+  "desc": "Augšējā robeža Z2 turpgaitai (grīdas apkurei svarīga aizsardzība).",
+  "sensys": "5.2.5",
+  "writable": "jā, uzstādītājs — nemainīt bez vajadzības",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-chevron-up"
+ },
+ "6172": {
+  "key": "z2_flow_min",
+  "name": "Z2 min. turpgaita",
+  "desc": "Apakšējā robeža Z2 turpgaitai.",
+  "sensys": "5.2.6",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-chevron-down"
+ },
+ "c07a": {
+  "key": "z2_thermoreg",
+  "name": "Z2 termoregulācijas tips",
+  "desc": "Kā Z2 aprēķina turpgaitu (0..4; 1 = āra sensors/līkne, 3 = Z1 vērtība). Precīza kodu nozīme vēl jāapstiprina.",
+  "sensys": "5.2.1",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:tune"
+ },
+ "c27a": {
+  "key": "z2_room_infl",
+  "name": "Z2 telpas ietekme",
+  "desc": "Cik stipri telpas temperatūra koriģē Z2 turpgaitu (0..20).",
+  "sensys": "5.2.4",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:home-thermometer"
+ },
+ "ce7a": {
+  "key": "z2_heat_req_mode",
+  "name": "Z2 siltuma pieprasījuma režīms",
+  "desc": "Kā Z2 nosaka siltuma pieprasījumu (0..2; 0 = standarta).",
+  "sensys": "5.2.9",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:fire"
+ },
+ "c67a": {
+  "key": "z2_mode",
+  "name": "Z2 zonas režīms",
+  "desc": "Z2: heat = pastāvīgā temperatūra, auto = pēc laika programmas. Pārbaudīts 18.11.",
+  "sensys": "galvenais ekrāns / lietotne",
+  "writable": "jā, lietotājs (lietotne, HA climate)",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "2": "heat",
+   "3": "auto"
+  },
+  "icon": "mdi:calendar-clock"
+ },
+ "d57a": {
+  "key": "z2_controller",
+  "name": "Z2 apkures regulators",
+  "desc": "Regulatora tips Z2 (0..2). Nozīme vēl jāapstiprina.",
+  "sensys": "5.8.3",
+  "writable": "jā, uzstādītājs — nemainīt",
+  "ha": false,
+  "signed": true,
+  "icon": "mdi:cog"
+ },
+ "0782": {
+  "key": "z2_autowinter",
+  "name": "Z2 automātiskais ziemas režīms",
+  "desc": "Vai Z2 pati ieslēdz apkuri pēc āra temperatūras (0/1).",
+  "sensys": "5.1.0",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "enum": {
+   "0": "izsl.",
+   "1": "iesl."
+  },
+  "icon": "mdi:snowflake"
+ },
+ "7972": {
+  "key": "z2_autowinter_thr",
+  "name": "Z2 ziemas režīma slieksnis",
+  "desc": "Āra temperatūra, zem kuras Z2 automātiski sāk apkuri.",
+  "sensys": "5.1.1",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10
+ },
+ "7a72": {
+  "key": "z2_autowinter_delay",
+  "name": "Z2 ziemas režīma aizture",
+  "desc": "Cik ilgi slieksnim jābūt šķērsotam, pirms Z2 pārslēdzas.",
+  "sensys": "5.1.2",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "unit": "min"
+ },
+ "0082": {
+  "key": "z2_temp_range",
+  "name": "Z2 temperatūras diapazons",
+  "desc": "0 = zema temperatūra (grīda), 1 = augsta (radiatori).",
+  "sensys": "5.2.0",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "0": "zema",
+   "1": "augsta"
+  },
+  "icon": "mdi:radiator"
+ },
+ "0882": {
+  "key": "z2_quick_setback",
+  "name": "Z2 ātrā nakts pazemināšana",
+  "desc": "Vai Z2 naktī ātri samazina turpgaitu (0/1).",
+  "sensys": "5.2.8",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "enum": {
+   "0": "izsl.",
+   "1": "iesl."
+  }
+ },
+ "6a96": {
+  "key": "z2_room_setpoint",
+  "name": "Z2 pašreizējais telpas mērķis",
+  "desc": "Telpas mērķis, ko Z2 izmanto šobrīd (diena/nakts/manuāli).",
+  "sensys": "5.3.1",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:home-thermometer-outline"
+ },
+ "0291": {
+  "key": "z2_heat_request",
+  "name": "Z2 siltuma pieprasījums",
+  "desc": "Vai Z2 šobrīd pieprasa siltumu (termostats/telpa).",
+  "sensys": "5.3.4",
+  "writable": "nē (stāvoklis)",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "0": "nav",
+   "1": "ir"
+  },
+  "icon": "mdi:fire-circle"
+ },
+ "6297": {
+  "key": "z2_flow_target",
+  "name": "Z2 turpgaitas mērķis",
+  "desc": "Turpgaitas temperatūra, ko Z2 pieprasa šobrīd (aprēķināta no līknes).",
+  "sensys": "5.3.8",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-water"
+ },
+ "6273": {
+  "key": "z3_t_day",
+  "name": "Z3 dienas temperatūra",
+  "desc": "Telpas mērķis Z3 komforta periodā (auto režīmā pēc laika programmas).",
+  "sensys": "6.0.0",
+  "writable": "jā, lietotājs (10–30 °C)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:white-balance-sunny"
+ },
+ "6373": {
+  "key": "z3_t_night",
+  "name": "Z3 nakts temperatūra",
+  "desc": "Telpas mērķis Z3 pazeminātajā periodā.",
+  "sensys": "6.0.1",
+  "writable": "jā, lietotājs (10–30 °C)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:weather-night"
+ },
+ "6573": {
+  "key": "z3_fixed_flow",
+  "name": "Z3 fiksētā turpgaita",
+  "desc": "Turpgaitas temperatūra Z3, ja termoregulācija izslēgta/fiksēta.",
+  "sensys": "6.0.2",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer"
+ },
+ "6473": {
+  "key": "z3_offset",
+  "name": "Z3 līknes nobīde",
+  "desc": "Paralēla apkures līknes nobīde Z3 (+ = siltāka turpgaita).",
+  "sensys": "6.2.3",
+  "writable": "jā (lietotne „heating flow offset”)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:arrow-up-down"
+ },
+ "6a73": {
+  "key": "z3_slope",
+  "name": "Z3 apkures līknes slīpums",
+  "desc": "Cik strauji Z3 turpgaita aug, ārā kļūstot aukstākam.",
+  "sensys": "6.2.2",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "scale": 100,
+  "icon": "mdi:chart-line"
+ },
+ "6073": {
+  "key": "z3_flow_max",
+  "name": "Z3 maks. turpgaita",
+  "desc": "Augšējā robeža Z3 turpgaitai (grīdas apkurei svarīga aizsardzība).",
+  "sensys": "6.2.5",
+  "writable": "jā, uzstādītājs — nemainīt bez vajadzības",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-chevron-up"
+ },
+ "6173": {
+  "key": "z3_flow_min",
+  "name": "Z3 min. turpgaita",
+  "desc": "Apakšējā robeža Z3 turpgaitai.",
+  "sensys": "6.2.6",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-chevron-down"
+ },
+ "c07b": {
+  "key": "z3_thermoreg",
+  "name": "Z3 termoregulācijas tips",
+  "desc": "Kā Z3 aprēķina turpgaitu (0..4; 1 = āra sensors/līkne, 3 = Z1 vērtība). Precīza kodu nozīme vēl jāapstiprina.",
+  "sensys": "6.2.1",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:tune"
+ },
+ "c27b": {
+  "key": "z3_room_infl",
+  "name": "Z3 telpas ietekme",
+  "desc": "Cik stipri telpas temperatūra koriģē Z3 turpgaitu (0..20).",
+  "sensys": "6.2.4",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:home-thermometer"
+ },
+ "ce7b": {
+  "key": "z3_heat_req_mode",
+  "name": "Z3 siltuma pieprasījuma režīms",
+  "desc": "Kā Z3 nosaka siltuma pieprasījumu (0..2; 0 = standarta).",
+  "sensys": "6.2.9",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "icon": "mdi:fire"
+ },
+ "c67b": {
+  "key": "z3_mode",
+  "name": "Z3 zonas režīms",
+  "desc": "Z3: heat = pastāvīgā temperatūra, auto = pēc laika programmas. Pārbaudīts 18.11.",
+  "sensys": "galvenais ekrāns / lietotne",
+  "writable": "jā, lietotājs (lietotne, HA climate)",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "2": "heat",
+   "3": "auto"
+  },
+  "icon": "mdi:calendar-clock"
+ },
+ "d57b": {
+  "key": "z3_controller",
+  "name": "Z3 apkures regulators",
+  "desc": "Regulatora tips Z3 (0..2). Nozīme vēl jāapstiprina.",
+  "sensys": "6.8.3",
+  "writable": "jā, uzstādītājs — nemainīt",
+  "ha": false,
+  "signed": true,
+  "icon": "mdi:cog"
+ },
+ "0783": {
+  "key": "z3_autowinter",
+  "name": "Z3 automātiskais ziemas režīms",
+  "desc": "Vai Z3 pati ieslēdz apkuri pēc āra temperatūras (0/1).",
+  "sensys": "6.1.0",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "enum": {
+   "0": "izsl.",
+   "1": "iesl."
+  },
+  "icon": "mdi:snowflake"
+ },
+ "7973": {
+  "key": "z3_autowinter_thr",
+  "name": "Z3 ziemas režīma slieksnis",
+  "desc": "Āra temperatūra, zem kuras Z3 automātiski sāk apkuri.",
+  "sensys": "6.1.1",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10
+ },
+ "7a73": {
+  "key": "z3_autowinter_delay",
+  "name": "Z3 ziemas režīma aizture",
+  "desc": "Cik ilgi slieksnim jābūt šķērsotam, pirms Z3 pārslēdzas.",
+  "sensys": "6.1.2",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "unit": "min"
+ },
+ "0083": {
+  "key": "z3_temp_range",
+  "name": "Z3 temperatūras diapazons",
+  "desc": "0 = zema temperatūra (grīda), 1 = augsta (radiatori).",
+  "sensys": "6.2.0",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "0": "zema",
+   "1": "augsta"
+  },
+  "icon": "mdi:radiator"
+ },
+ "0883": {
+  "key": "z3_quick_setback",
+  "name": "Z3 ātrā nakts pazemināšana",
+  "desc": "Vai Z3 naktī ātri samazina turpgaitu (0/1).",
+  "sensys": "6.2.8",
+  "writable": "jā",
+  "ha": false,
+  "signed": true,
+  "enum": {
+   "0": "izsl.",
+   "1": "iesl."
+  }
+ },
+ "6b96": {
+  "key": "z3_room_setpoint",
+  "name": "Z3 pašreizējais telpas mērķis",
+  "desc": "Telpas mērķis, ko Z3 izmanto šobrīd (diena/nakts/manuāli).",
+  "sensys": "6.3.1",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:home-thermometer-outline"
+ },
+ "0391": {
+  "key": "z3_heat_request",
+  "name": "Z3 siltuma pieprasījums",
+  "desc": "Vai Z3 šobrīd pieprasa siltumu (termostats/telpa).",
+  "sensys": "6.3.4",
+  "writable": "nē (stāvoklis)",
+  "ha": true,
+  "signed": true,
+  "enum": {
+   "0": "nav",
+   "1": "ir"
+  },
+  "icon": "mdi:fire-circle"
+ },
+ "6397": {
+  "key": "z3_flow_target",
+  "name": "Z3 turpgaitas mērķis",
+  "desc": "Turpgaitas temperatūra, ko Z3 pieprasa šobrīd (aprēķināta no līknes).",
+  "sensys": "6.3.8",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-water"
+ },
+ "6426": {
+  "key": "zone_frost",
+  "name": "Zonu sala aizsardzība",
+  "desc": "Telpas temperatūra, zem kuras zonas apkure ieslēdzas pret salu.",
+  "sensys": "4.0.3 / 5.0.3 / 6.0.3",
+  "writable": "jā, uzstādītājs",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:snowflake-alert"
+ },
+ "7e2b": {
+  "key": "dhw_cleanse_start",
+  "name": "KŪ termiskās tīrīšanas sākums",
+  "desc": "Pulksteņa laiks, kad sākas pretlegionellas uzsildīšana.",
+  "sensys": "1.9.7",
+  "writable": "jā",
+  "ha": true,
+  "signed": true,
+  "fmt": "hhmm",
+  "icon": "mdi:clock-outline"
+ },
+ "712b": {
+  "key": "dhw_cleanse_freq_raw",
+  "name": "KŪ termiskās tīrīšanas biežums (neapstr.)",
+  "desc": "Sensys rāda 30 d; vērtības mērvienība vēl nav atšifrēta.",
+  "sensys": "1.9.8",
+  "writable": "jā",
+  "ha": false,
+  "signed": false,
+  "icon": "mdi:calendar-refresh"
+ },
+ "6147": {
+  "key": "dhw_target_now",
+  "name": "KŪ pašreizējais mērķis",
+  "desc": "Karstā ūdens mērķis, ko EM izmanto šobrīd (komforts/eko/boost).",
+  "sensys": "—",
+  "writable": "nē (aprēķināts)",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:water-boiler"
+ },
+ "d746": {
+  "key": "dhw_prog_level",
+  "name": "KŪ programmas līmenis",
+  "desc": "Kurā KŪ grafika periodā sistēma ir tagad (komforts/eko). Atšifrēts 18.11.",
+  "sensys": "—",
+  "writable": "nē (stāvoklis)",
+  "ha": true,
+  "signed": false,
+  "enum": {
+   "1": "eko",
+   "2": "komforts"
+  },
+  "icon": "mdi:water-boiler-auto"
+ },
+ "c028": {
+  "key": "dhw_comfort_function",
+  "name": "KŪ komforta funkcija",
+  "desc": "0 = izslēgta, 1 = pēc laika programmas, 2 = vienmēr ieslēgta. Pārbaudīts 18.11.",
+  "sensys": "1.9.2",
+  "writable": "jā, lietotājs",
+  "ha": true,
+  "signed": false,
+  "enum": {
+   "0": "izslēgta",
+   "1": "pēc programmas",
+   "2": "vienmēr"
+  },
+  "icon": "mdi:water-boiler"
+ }
+}

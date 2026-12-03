@@ -1,0 +1,13 @@
+[Unit]
+Description=Nimbus BridgeNet passive decoder (ebusd raw log -> MQTT)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/ebusd/bridgenet/bn.py
+Restart=always
+RestartSec=10
+User=root
+
+[Install]
+WantedBy=multi-user.target

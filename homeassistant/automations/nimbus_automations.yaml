@@ -1,0 +1,45 @@
+# 1) Write bridge for non-admin users.
+#    mqtt.publish is admin-only in Home Assistant. Controls used by other household members (template
+#    switch/select/number) fire an event instead:
+#        - event: nimbus_ebus_write
+#          event_data: {topic: ebusd/energymgr/dhw_comfort_temp/set, payload: "{{ value }}"}
+#    This automation publishes it, but only to a whitelist of topics.
+- id: nimbus_ebus_write_bridge
+  alias: "Nimbus eBUS write bridge"
+  description: Publishes nimbus_ebus_write events to MQTT, only for whitelisted ebusd topics.
+  mode: queued
+  max: 10
+  triggers:
+    - trigger: event
+      event_type: nimbus_ebus_write
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ trigger.event.data.topic in [
+             'ebusd/energymgr/dhw_boost_set/set',
+             'ebusd/energymgr/dhw_comfort_mode/set',
+             'ebusd/energymgr/dhw_comfort_temp/set',
+             'ebusd/energymgr/dhw_economy_temp/set'] }}
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: "{{ trigger.event.data.topic }}"
+        payload: "{{ trigger.event.data.payload }}"
+
+# 2) Schedule compare: every 10 min, when the Nimbus schedule changes, and at start. Read only.
+- id: nimbus_schedule_compare
+  alias: "Nimbus schedules: compare"
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: /10
+    - trigger: state
+      entity_id:
+        - sensor.nimbus_bridgenet_dekodetajs_ku_grafiks_tagad
+        - sensor.nimbus_bridgenet_dekodetajs_bufera_grafiks_tagad
+      attribute: nedela
+    - trigger: homeassistant
+      event: start
+  actions:
+    - action: script.nimbus_ku_grafiks_salidzinat
+    - action: script.nimbus_bufera_grafiks_salidzinat

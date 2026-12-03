@@ -1,0 +1,53 @@
+# Holiday mode (2071) and thermal cleanse start time (7e2b). Both WRITE TO THE HEAT PUMP.
+# Needs input_datetime.nimbus_atvalinajums_lidz (date + time) and
+# input_datetime.nimbus_termiskas_tirisanas_sakums_jaunais (time only),
+# and the ebusd messages energymgr/holiday_set and energymgr/cleanse_start_set (ebusd/nimbus_local.csv).
+
+nimbus_atvalinajums_ieslegt:
+  alias: "Nimbus holiday: on"
+  description: >-
+    Sets Nimbus holiday mode (2071) until input_datetime.nimbus_atvalinajums_lidz.
+    Heating and DHW go to protection minimum. Sensys repeats it on the bus every 5 min.
+  icon: mdi:airplane-takeoff
+  mode: single
+  sequence:
+    - alias: End time is in the future
+      condition: template
+      value_template: "{{ as_timestamp(states('input_datetime.nimbus_atvalinajums_lidz'), 0) > as_timestamp(now()) + 600 }}"
+    - variables:
+        e: input_datetime.nimbus_atvalinajums_lidz
+    - action: mqtt.publish
+      data:
+        topic: ebusd/energymgr/holiday_set/set
+        payload: >-
+          away;{{ state_attr(e, 'minute') | int }};{{ state_attr(e, 'hour') | int }};{{ state_attr(e, 'day') | int }};{{ state_attr(e, 'month') | int }};{{ (state_attr(e, 'year') | int) % 100 }};0
+
+nimbus_atvalinajums_atcelt:
+  alias: "Nimbus holiday: cancel"
+  description: Cancels holiday mode (2071 all zeros, same as Sensys "at home").
+  icon: mdi:home-import-outline
+  mode: single
+  sequence:
+    - action: mqtt.publish
+      data:
+        topic: ebusd/energymgr/holiday_set/set
+        payload: "home;0;0;0;0;0;0"
+
+nimbus_termiska_tirisana_iestatit:
+  alias: "Nimbus thermal cleanse: set start time"
+  description: >-
+    Writes the DHW thermal cleanse (anti-legionella) start time (7e2b, Sensys 1.9.7).
+    Minutes are rounded down to 15. Do not call often.
+  icon: mdi:bacteria-outline
+  mode: single
+  sequence:
+    - variables:
+        h: "{{ states('input_datetime.nimbus_termiskas_tirisanas_sakums_jaunais')[0:2] | int(14) }}"
+        m: "{{ ((states('input_datetime.nimbus_termiskas_tirisanas_sakums_jaunais')[3:5] | int(0)) // 15) * 15 }}"
+    - alias: Only if different
+      condition: template
+      value_template: "{{ '%02d:%02d' | format(h, m) != states('sensor.nimbus_bridgenet_dekodetajs_ku_termiskas_tirisanas_sakums') }}"
+    - action: mqtt.publish
+      data:
+        topic: ebusd/energymgr/cleanse_start_set/set
+        payload: "{{ m }};{{ h }}"

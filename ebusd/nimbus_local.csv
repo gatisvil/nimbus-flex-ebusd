@@ -1,0 +1,100 @@
+# Local definitions for Ariston Nimbus Flex 80 S NET R32 (load next to ariston.csv from wrongisthenewright)
+# Heat pump frames polled by Sensys (10) and Ariston gateway (7f)
+r,heatpump,hp_status_poll,HP status polled by Sensys,10,1e,2000,d140ca46,,s,IGN:1,,,,config_version,s,UCH,,,,hp_mode,s,UCH,0=off;1=stand_by;2=cooling;3=heating;4=heating_boost;5=cooling_boost;6=heating_rating;7=cooling_rating;8=freeze_protection;9=defrost;10=overtemp_protection;11=timeguard;12=system_fail;13=hard_system_fail;14=pump_down;15=soft_fail;16=rating_only_fan;17=defrost_17;18=cascade_heating;19=cascade_cooling,,
+r,heatpump,hp_water,HP water flow return and flow rate,7f,1e,2000,761077106e13,,s,IGN:1,,,,flow_temp,s,SIN,10,°C,,return_temp,s,SIN,10,°C,,flow_rate,s,UIN,10,l/min,
+r,heatpump,hp_power,HP expansion valve and electric power,7f,1e,2000,704f7c4f,,s,IGN:1,,,,exp_valve,s,SIN,,steps,,power,s,UIN,,W,
+r,heatpump,hp_compressor,HP temp 7317 mode and compressor frequency,7f,1e,2000,7317ca46cb46,,s,IGN:1,,,,discharge_temp,s,SIN,10,°C,,hp_mode,s,UCH,0=off;1=stand_by;2=cooling;3=heating;4=heating_boost;5=cooling_boost;6=heating_rating;7=cooling_rating;8=freeze_protection;9=defrost;10=overtemp_protection;11=timeguard;12=system_fail;13=hard_system_fail;14=pump_down;15=soft_fail;16=rating_only_fan;17=defrost_17;18=cascade_heating;19=cascade_cooling,,,compressor_freq,s,UCH,,Hz,
+r,heatpump,hp_refrigerant,HP evaporator temp 7117 and suction temps,7f,1e,2000,791071177217,,s,IGN:1,,,,evaporator_temp,s,SIN,10,°C,,condenser_out_temp,s,SIN,10,°C,,suction_temp,s,SIN,10,°C,
+r,heatpump,hp_teo_error,HP target evaporation temp and last error raw,7f,1e,2000,7417c54b,,s,IGN:1,,,,teo_temp,s,SIN,10,°C,,last_error_raw,s,UCH,,,
+# Energy manager counters (32 bit, two registers)
+r,energymgr,ch_electric_energy,Heating electric energy total,,18,2000,52d953d9,,s,IGN:1,,,,energy,s,ULG,360,kWh,
+r,energymgr,dhw_electric_energy,DHW electric energy total,,18,2000,54d955d9,,s,IGN:1,,,,energy,s,ULG,360,kWh,
+r,energymgr,ch_energy_produced,Heating energy produced total (reads 0),,18,2000,46d947d9,,s,IGN:1,,,,energy,s,ULG,360,kWh,
+r,energymgr,dhw_energy_produced,DHW energy produced total (reads 0),,18,2000,48d949d9,,s,IGN:1,,,,energy,s,ULG,360,kWh,
+# Buffer tank (only first value after the ID: rolling inventory frames)
+b,energymgr,buffer_upper_temp,Buffer upper probe 20.1.2,13,fe,2010,759e,temp,,SIN,10,°C,
+b,energymgr,buffer_lower_temp,Buffer lower probe 20.1.0,13,fe,2010,769e,temp,,SIN,10,°C,
+b,energymgr,buffer_heat_setpoint,Buffer heating setpoint 20.0.3 with limits,13,fe,200e,692e,value,,SIN,10,°C,,min,,SIN,10,°C,,max,,SIN,10,°C,
+b,energymgr,buffer_eco_setpoint,Buffer heating eco setpoint (candidate) with limits,13,fe,200e,6e8f,value,,SIN,10,°C,,min,,SIN,10,°C,,max,,SIN,10,°C,
+# --- Added 16.11.2026 (passive, layouts as seen on this bus) ---
+# Zone 1-4 heating request, reply to broadcast query (13 -> fe, 200f)
+b,energymgr,zone_heat_request_200f,Zone 1 heating request (frame has 1 or 4 zones),13,fe,200f,0191,z1,,UCH,0=off;1=on,,
+# Buffer config/status (200e = value+min+max, 200f = value)
+b,energymgr,buffer_activation,Buffer activation 20.0.0 with limits,13,fe,200e,1b23,value,,UCH,0=off;1=on,,,min,,UCH,,,,max,,UCH,,,
+b,energymgr,buffer_control_mode,Buffer control mode with limits,13,fe,200e,d62c,value,,UCH,0=fixed;1=time_based;2=other,,,min,,UCH,,,,max,,UCH,,,
+b,energymgr,buffer_status,Buffer status 20.1.4,13,fe,200f,ccf7,status,,UCH,0=absent;1=disabled;2=off;3=charged;4=charge_request;5=antifreeze;6=antifreeze;7=high_probe_error;8=overtemperature;9=electric_charge_request;10=pv_charge_request,,
+b,energymgr,z1_heat_offset_200e,Z1 heating flow offset with limits,13,fe,200e,6471,value,,SIN,10,°C,,min,,SIN,10,°C,,max,,SIN,10,°C,
+# Quiet (silent) mode: gateway reads with 2001 (value,min,max) and writes with 2020
+r,energymgr,quiet_mode,Quiet mode enabled (read by gateway),7f,18,2001,0320,value,s,UCH,0=off;1=on,,,min,s,UCH,,,,max,s,UCH,,,
+# (18.11.2026) removed: w quiet_mode with QQ=7f - never send as the gateway address
+# Single values read by gateway
+r,energymgr,system_flow_temp,System flow temperature (74fd),7f,18,2000,74fd,,s,IGN:1,,,,temp,s,SIN,10,°C,
+r,energymgr,dhw_tank_temp,DHW tank temperature (7747),7f,18,2000,7747,,s,IGN:1,,,,temp,s,SIN,10,°C,
+r,energymgr,heater1_status,Electric heater 1 status (1403),7f,18,2000,1403,,s,IGN:1,,,,status,s,UCH,0=off;1=on,,
+r,energymgr,heater_hours,Electric heater hours 51d1 52d1 53d1,7f,18,2000,51d152d153d1,,s,IGN:1,,,,heater1,s,UIN,,h,,heater2,s,UIN,,h,,h53d1,s,UIN,,h,
+r,heatpump,hp_starts,Heat pump starts (40d8+41d8),7f,1e,2000,40d841d8,,s,IGN:1,,,,starts,s,ULG,,,
+r,heatpump,hp_defrost_hours,Heat pump defrost hours (47d1),7f,1e,2000,47d1,,s,IGN:1,,,,hours,s,UIN,,h,
+# 32-bit counters (two registers), ÷360 assumed like the electric energy counters
+r,energymgr,cooling_electric_energy,Cooling electric energy total,,18,2000,56d957d9,,s,IGN:1,,,,energy,s,ULG,360,kWh,
+r,energymgr,counter_5cd9,Unknown 32-bit counter 5cd9+5dd9,,18,2000,5cd95dd9,,s,IGN:1,,,,value,s,ULG,360,,
+r,energymgr,counter_4ada,Unknown 32-bit counter 4ada+4bda,,18,2000,4ada4bda,,s,IGN:1,,,,value,s,ULG,360,,
+r,energymgr,counter_4cda,Unknown 32-bit counter 4cda+4dda,,18,2000,4cda4dda,,s,IGN:1,,,,value,s,ULG,360,,
+# --- Added 16.11.2026 evening: passive HA sensors (layouts verified on raw frames) ---
+b,energymgr,buffer_hysteresis,Buffer hysteresis 672e plus 682e 692e (rolling 2020 broadcast),13,fe,2020,672e,hysteresis,,SIN,10,°C,,,,IGN:2,,,,t682e,,SIN,10,°C,,,,IGN:2,,,,t692e,,SIN,10,°C,
+r,energymgr,hp_mode_hours,HP hours cooling heating DHW (54d1 55d1 56d1),,18,2000,54d155d156d1,,s,IGN:1,,,,cooling,s,UIN,,h,,heating,s,UIN,,h,,dhw,s,UIN,,h,
+r,heatpump,hp_run_hours,HP run hours (40d1),,1e,2000,40d1,,s,IGN:1,,,,hours,s,UIN,,h,
+r,energymgr,hv_input1_config,HV input 1 config 1.4.x (c92a),,18,2001,c92a,value,s,UCH,0=not_defined;1=absent;2=edf;3=sg_ready;4=external_off,,,min,s,UCH,,,,max,s,UCH,,,
+r,energymgr,hv_input2_config,HV input 2 config (cb2a),,18,2001,cb2a,value,s,UCH,0=not_defined;1=absent;2=dlsg,,,min,s,UCH,,,,max,s,UCH,,,
+r,energymgr,quiet_start,Quiet mode start time (692b),,18,2001,692b,minute,s,UCH,,min,,hour,s,UCH,,h,,,s,IGN:4,,,
+r,energymgr,quiet_end,Quiet mode end time (6a2b),,18,2001,6a2b,minute,s,UCH,,min,,hour,s,UCH,,h,,,s,IGN:4,,,
+r,gateway,wifi_signal,Gateway WiFi signal (c3f0),,84,2001,c3f0,value,s,UCH,,%,,min,s,UCH,,,,max,s,UCH,,,
+# --- Added 16.11.2026 20:45: phase 3 step 2 polled reads from 31 (2000/2002 only - never 2001 from 31, it hangs the adapter) ---
+r1,heatpump,refrigerant_pressures,Evaporator and condenser pressure (6c4f 6d4f),,1e,2000,6c4f6d4f,,s,IGN:1,,,,evaporator,s,UIN,10,bar,,condenser,s,UIN,10,bar,
+r2,heatpump,fan_speeds,Fan 1 and fan 2 speed (6e4f 6f4f),,1e,2000,6e4f6f4f,,s,IGN:1,,,,fan1,s,UIN,,rpm,,fan2,s,UIN,,rpm,
+r5,energymgr,error_hist_0,EM error history entry 0 (2002 04 00),,18,2002,040000,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r5,energymgr,error_hist_1,EM error history entry 1 (2002 04 01),,18,2002,040100,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r5,heatpump,error_hist_0,HP error history entry 0 (2002 04 00),,1e,2002,040000,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r5,heatpump,error_hist_1,HP error history entry 1 (2002 04 01),,1e,2002,040100,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+# --- Added 18.11.2026: candidates from range scan, polled to collect history (2000 only) ---
+r3,energymgr,probe_6213,Unknown temperature probe 6213 (46.5 C at scan),,18,2000,6213,,s,IGN:1,,,,temp,s,SIN,10,°C,
+r4,energymgr,counters_4bfd,Unknown counters 4bfd 4cfd 4dfd,,18,2000,4bfd4cfd4dfd,,s,IGN:1,,,,c4bfd,s,UIN,,,,c4cfd,s,UIN,,,,c4dfd,s,UIN,,,
+r5,energymgr,flag_1521,Unknown flag 1521 (0..1),,18,2000,1521,,s,IGN:1,,,,value,s,UCH,,,
+# --- Added 18.11.2026: write definitions verified by tests (sent from ebusd address 31) ---
+w,energymgr,quiet_mode_set,Quiet mode set (MS to EM),,18,2020,0320,value,m,UCH,0=off;1=on,,
+u,energymgr,quiet_mode_notify,Quiet mode change notify from EM,13,18,2010,0320,value,m,UCH,0=off;1=on,,
+w,energymgr,buffer_comfort_set,Buffer comfort setpoint (broadcast write),,fe,2020,692e,value,m,SIN,10,°C,
+w,energymgr,buffer_eco_set,Buffer eco setpoint (broadcast write),,fe,2020,6e8f,value,m,SIN,10,°C,
+# EM confirmations (13fe2010 05 <id> <val> 00) - arrive right after any write (ours, app or Sensys)
+b,energymgr,buffer_comfort_confirm,Buffer comfort setpoint confirmed by EM,13,fe,2010,692e,value,,SIN,10,°C,
+b,energymgr,buffer_eco_confirm,Buffer eco setpoint confirmed by EM,13,fe,2010,6e8f,value,,SIN,10,°C,
+b,energymgr,z1_offset_confirm,Z1 offset confirmed by EM,13,fe,2010,6471,value,,SIN,10,°C,
+# --- Added 18.11.2026 afternoon: parameters confirmed by Sensys photos (walk-throughs 4+5) ---
+r9,gateway,online_weather,Gateway internet outdoor temp (19.1.5) and weather code (19.1.6),,84,2000,7617c19a,,s,IGN:1,,,,temp,s,SIN,10,°C,,code,s,UCH,,,
+u,energymgr,dhw_boost_notify,DHW boost on/off notify from EM (1e22),13,18,2010,1e22,value,m,UCH,0=off;1=on,,
+b,energymgr,zone1_mode_confirm,Zone 1 mode confirmed by EM (c679),13,fe,2010,c679,value,,UCH,,,
+w,energymgr,dhw_schedule_set,Time program half-day write 2051 (slot=half<<4|day 0=Sun; prog 07=DHW 0f=buffer 01=Z1; 12 bytes = 1 h each low nibble first; 5=comfort 0=eco),,fe,2051,,slot,m,HEX:1,,,,prog,m,HEX:1,,,,hours,m,HEX:12,,,
+r3,energymgr,ch_pressure,Heating circuit water pressure (7547; Sensys reads it every 10 s),,18,2000,7547,,s,IGN:1,,,,pressure,s,UIN,10,bar,
+w,energymgr,dhw_boost_set,DHW boost on/off (MS to EM 1e22; app sends from 7f; tested from 31),,18,2020,1e22,value,m,UCH,0=off;1=on,,
+w,energymgr,holiday_set,Holiday 2071 (status 0=home 3=away; until min hour day month yy; tested 20.11.2026),,fe,2071,,status,m,UCH,0=home;3=away,,,minute,m,UCH,,,,hour,m,UCH,,,,day,m,UCH,,,,month,m,UCH,,,,year,m,UCH,,,,res,m,UCH,,,
+w,energymgr,z1_mode_set,Zone 1 mode c679 (2=heat manual 3=auto; tested from 31),,fe,2020,c679,value,m,UCH,0=off;2=heat;3=auto,,
+w,energymgr,z2_mode_set,Zone 2 mode c67a (NOT TESTED),,fe,2020,c67a,value,m,UCH,0=off;2=heat;3=auto,,
+w,energymgr,z3_mode_set,Zone 3 mode c67b (NOT TESTED),,fe,2020,c67b,value,m,UCH,0=off;2=heat;3=auto,,
+# --- Added 20.11.2026: error history entries 2..9 (Sensys 1.21.0 EM / 13.13.0 HP), low poll priority ---
+r9,energymgr,error_hist_2,EM error history entry 2 (2002 04 02),,18,2002,040200,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_3,EM error history entry 3 (2002 04 03),,18,2002,040300,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_4,EM error history entry 4 (2002 04 04),,18,2002,040400,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_5,EM error history entry 5 (2002 04 05),,18,2002,040500,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_6,EM error history entry 6 (2002 04 06),,18,2002,040600,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_7,EM error history entry 7 (2002 04 07),,18,2002,040700,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_8,EM error history entry 8 (2002 04 08),,18,2002,040800,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,energymgr,error_hist_9,EM error history entry 9 (2002 04 09),,18,2002,040900,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_2,HP error history entry 2 (2002 04 02),,1e,2002,040200,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_3,HP error history entry 3 (2002 04 03),,1e,2002,040300,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_4,HP error history entry 4 (2002 04 04),,1e,2002,040400,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_5,HP error history entry 5 (2002 04 05),,1e,2002,040500,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_6,HP error history entry 6 (2002 04 06),,1e,2002,040600,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_7,HP error history entry 7 (2002 04 07),,1e,2002,040700,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_8,HP error history entry 8 (2002 04 08),,1e,2002,040800,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+r9,heatpump,error_hist_9,HP error history entry 9 (2002 04 09),,1e,2002,040900,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
+# --- Added 20.11.2026: thermal cleanse start time write (7e2b, [min][hour], like Sensys 10fe2020 04 7e2b 00 0e). Hour 0-23, minute 0/15/30/45. Read = BridgeNet decoder. ---
+w,energymgr,cleanse_start_set,DHW thermal cleanse start time 7e2b (Sensys 1.9.7),,fe,2020,7e2b,minute,m,UCH,,,,hour,m,UCH,,,
