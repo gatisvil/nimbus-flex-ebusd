@@ -57,7 +57,16 @@ def discovery_clock():
          'availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:clock-alert-outline',
          'unit_of_measurement':'s','device_class':'duration','state_class':'measurement'}
     cl.publish('homeassistant/sensor/nimbus_bn_sensys_clock_offset/config',json.dumps(cfg,ensure_ascii=False),retain=True)
-HPS={'00':'gaidīšana (nav pieprasījuma)','02':'apkure','04':'KŪ uzsildīšana','14':'KŪ pieprasīts','16':'gaida (apkures pieprasījums)'}
+# Sensys 1.16.0 "Energy Manager status" (official list, Nimbus Plus S NET R32 manual); value is decimal
+EMS_EN=['Standby','Antifreeze','Heating cycle','Heating temperature reached','DHW cycle','Thermal cleanse',
+ 'Air purge','Chimney','Floor drying','No heat generation','Manual','Error','Initialization','OFF',
+ 'Cooling','DHW antifreeze','PV','Dehumidification','Pump down','Defrost',
+ 'Buffer heating + DHW','Buffer cooling + DHW','Buffer heating','Buffer cooling','Automatic calibration']
+EMS_LV=['gaidīšana (nav pieprasījuma)','pretsasalšana','apkure','apkure, mērķis sasniegts','KŪ uzsildīšana','termiskā tīrīšana',
+ 'atgaisošana','skursteņa režīms','grīdas žāvēšana','nav siltuma ražošanas','manuālais režīms','kļūda','inicializācija','izslēgts',
+ 'dzesēšana','KŪ pretsasalšana','PV','mitruma noņemšana','pump down','atkausēšana',
+ 'buferis + KŪ','bufera dzesēšana + KŪ','bufera apkure','bufera dzesēšana','automātiskā kalibrēšana']
+HPS={'%02x'%i:v for i,v in enumerate(EMS_LV)}
 HP={'k':None,'pub':0}
 def discovery_hpstate():
     cfg={'name':'Siltumsūkņa stāvoklis','unique_id':'nimbus_bn_hp_state','object_id':'nimbus_bn_hp_state',
@@ -73,9 +82,9 @@ def hpstate(ts,b):
     if len(b)<23 or b[14]!=0 or b[15]!=7 or b[16]!=0x0f: return
     raw='%02x'%b[17]; v4=b[19]|(b[20]<<8); k=(raw,v4); now=time.time()
     if k==HP['k'] and now-HP['pub']<1800: return
-    pubx('hp_state',{'v':HPS.get(raw,'nezināms (0x%s)'%raw),'c94b_hex':raw,'v_4bfd':v4,'d140':b[18],'ts':ts,
+    pubx('hp_state',{'v':HPS.get(raw,'nezināms (0x%s)'%raw),'c94b_hex':raw,'c94b_dec':b[17],'en':(EMS_EN[b[17]] if b[17]<len(EMS_EN) else 'unknown'),'v_4bfd':v4,'d140':b[18],'ts':ts,
          'avots':'Sensys (10) -> 18, 2000 c94b',
-         'nozime':'Siltumsūkņa darbības stāvoklis no c94b (novērots: 00, 02, 04, 14, 16). 4bfd: 10 parasti, 11/15 pie lielākas slodzes, nozīme nezināma.'})
+         'nozime':'Sensys 1.16.0 Energy Manager status (c94b, decimāls, oficiālais saraksts 0-24). 4bfd: 10 parasti, 11 = sildītājs 1 ieslēgts, 15 = boost/tīrīšana; precīzi biti nav zināmi.'})
     HP['k']=k; HP['pub']=now
 def on_connect(c,u,f,rc,p=None):
     c.publish('nimbus_bn/status','online',retain=True); discovery(); discovery_extra(); discovery_clock(); discovery_hpstate()
