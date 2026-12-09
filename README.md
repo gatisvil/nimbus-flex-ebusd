@@ -2,7 +2,7 @@
 
 Local, cloud-free monitoring and control of an **Ariston Nimbus Flex 80 S NET R32** heat pump over eBUS (BridgeNet), with ebusd, MQTT and Home Assistant.
 
-Builds on [wrongisthenewright/ebusd-configuration-ariston-bridgenet](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet) and [claytonn73/ariston-nimbus-ebusd](https://github.com/claytonn73/ariston-nimbus-ebusd). Many thanks to both, and to everyone who posted bus dumps in their issues.
+Builds on the public BridgeNet work listed under [Sources and credits](#sources-and-credits), above all [wrongisthenewright/ebusd-configuration-ariston-bridgenet](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet). Many thanks to all of them, and to everyone who posted bus dumps in their issues.
 
 > ⚠️ **Disclaimer.** Everything here is from one installation. Writing to the bus changes the settings of your heat pump. Use it at your own risk.
 > - Read the current value before you write.
@@ -19,7 +19,7 @@ Builds on [wrongisthenewright/ebusd-configuration-ariston-bridgenet](https://git
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
 | `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them to Home Assistant over MQTT discovery. It never sends anything on the bus. |
 | `homeassistant/` | Lovelace schedule card, scripts and automations (schedule compare/send, holiday, thermal cleanse, non-admin write bridge) |
-| `tools/` | Daily raw-log archive script |
+| `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card) |
 
 ## Hardware
 
@@ -54,7 +54,7 @@ Each write below was tested with the Sensys checked on site, and every value was
 
 - `mqtt.publish` is admin-only in Home Assistant. For non-admin users, controls fire an event (`nimbus_ebus_write`), and one automation publishes it after checking a topic whitelist (`homeassistant/automations/nimbus_automations.yaml`).
 - `schedule.get_schedule` returns `23:59:59.999999` for an end of 24:00; the compare script handles that.
-- The schedule card UI text is in Latvian. The labels are near the top of the file and are easy to translate.
+- All texts are in English. To show Home Assistant entities in your own language, use the optional overlay files described in `decoder/README.md` (`labels_local.json`) and `tools/README.md` (`--labels`); they are not part of the repository.
 
 ## Open questions
 
@@ -65,6 +65,43 @@ See issue [#57](https://github.com/wrongisthenewright/ebusd-configuration-aristo
 - `c5f8` / `c6f8` / `c3f8`, `d3f9`, `cc9a`.
 
 Contributions and bus dumps from other Nimbus units are welcome.
+
+## Sources and credits
+
+Nothing here is copied from the projects below; they were used as references and cross-checks. The register reference lists, per ID, which of them name it (`cross_refs` column in `registers/registers.csv`).
+
+**Software**
+
+| Source | Used for |
+|---|---|
+| [john30/ebusd](https://github.com/john30/ebusd) | The eBUS daemon itself: bus access, raw log, MQTT |
+| [john30/ebusd-configuration](https://github.com/john30/ebusd-configuration) | CSV message format |
+
+**BridgeNet / Ariston configurations and research**
+
+| Source | Used for |
+|---|---|
+| [wrongisthenewright/ebusd-configuration-ariston-bridgenet](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet) | Base `ariston.csv`, register names, and the issues with real bus data: [#31](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/issues/31), [#35](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/issues/35), [#37](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/issues/37), [#46](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/issues/46), [#57](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/issues/57) |
+| [claytonn73/ariston-nimbus-ebusd](https://github.com/claytonn73/ariston-nimbus-ebusd) | Nimbus register list and field types |
+| [koszoaron/ebusd-ariston-nimbus](https://github.com/koszoaron/ebusd-ariston-nimbus) | Another Nimbus: register catalogue with status and Sensys menus, observed values, protocol notes |
+| [neske/ariston-nimbus-ebusd](https://github.com/neske/ariston-nimbus-ebusd) | Nimbus register documentation, energy counters |
+| [tweetgeek/ebusd-configuration-ariston-nimbus](https://github.com/tweetgeek/ebusd-configuration-ariston-nimbus) | Nimbus ebusd configuration |
+| [ysard/ebusd_configuration_chaffoteaux_bridgenet](https://github.com/ysard/ebusd_configuration_chaffoteaux_bridgenet) | Chaffoteaux (same BridgeNet family): register names, value lists, issues [#3](https://github.com/ysard/ebusd_configuration_chaffoteaux_bridgenet/issues/3) and [#4](https://github.com/ysard/ebusd_configuration_chaffoteaux_bridgenet/issues/4) |
+| [hesselonline/atag-ebusd](https://github.com/hesselonline/atag-ebusd) | Register names (via koszoaron's cross-references) |
+
+**Related projects** (not used directly, useful for others): [komw/ariston-bus-bridgenet-ebusd](https://github.com/komw/ariston-bus-bridgenet-ebusd), [Syax89/Ariston-Cares-S-Ebusd](https://github.com/Syax89/Ariston-Cares-S-Ebusd), [phateks/EBusD-ClasONE-card](https://github.com/phateks/EBusD-ClasONE-card).
+
+**Manufacturer documentation**
+
+- Ariston Nimbus Plus S NET R32 installation and technical manual: parameter table (menus 1–20), error codes, inverter sub-codes, terminal descriptions.
+- Nimbus Flex addendum (ref. 3319671): Flex-specific parameters and DHW tank errors.
+
+**Own observations on this installation**
+
+- Continuous ebusd raw log since 15.11.2026, archived daily; all register statistics come from it.
+- Photos of every Sensys menu, matched value by value against the bus.
+- Write tests at the unit, with every value restored afterwards.
+- Hourly comparison of the energy counters with the house electricity meter.
 
 ## License
 
