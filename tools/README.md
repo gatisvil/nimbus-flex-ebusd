@@ -1,1 +1,4 @@
 `archive_daily.sh` – keeps a daily gzip archive of the ebusd raw log (run hourly with today's date and once after midnight without arguments). The long history is what made decoding possible.
+
+
+`registers_to_mqtt.py` – publishes `registers/registers.csv` (from GitHub or a local path) as a retained MQTT discovery sensor (`sensor.nimbus_register_list` by default, one compact line per register in the `rows` attribute), so a Home Assistant markdown card can search it. `--labels local.json` overlays your own language (labels, writability words, sensor name/object_id); see the docstring. Uses the same MQTT settings as `decoder/bn.py` and never touches the bus.

@@ -5,15 +5,15 @@
  */
 
 const DAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0];
-const DAY_SHORT = { 1: 'Pr', 2: 'Ot', 3: 'Tr', 4: 'Ce', 5: 'Pk', 6: 'Se', 0: 'Sv' };
+const DAY_SHORT = { 1: 'Mo', 2: 'Tu', 3: 'We', 4: 'Th', 5: 'Fr', 6: 'Sa', 0: 'Su' };
 const DAY_FULL = {
-  1: 'Pirmdiena',
-  2: 'Otrdiena',
-  3: 'Trešdiena',
-  4: 'Ceturtdiena',
-  5: 'Piektdiena',
-  6: 'Sestdiena',
-  0: 'Svētdiena',
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+  0: 'Sunday',
 };
 const HA_DAY_KEYS = {
   0: 'sunday',
@@ -112,10 +112,10 @@ function parseNimbusWeek(nedela) {
 function getStatusTone(text) {
   if (typeof text !== 'string') return 'neutral';
   const t = text.trim().toLowerCase();
-  if (t.startsWith('✅') || t.startsWith('✓') || t.startsWith('sakrīt')) return 'success';
-  if (t.startsWith('⚠') || t.startsWith('!') || t.startsWith('atšķiras')) return 'warning';
-  if (t.startsWith('📤') || t.includes('nosūtīts')) return 'info';
-  if (t.startsWith('⛔') || t.includes('kļūda')) return 'error';
+  if (t.startsWith('✅') || t.startsWith('✓') || t.toLowerCase().startsWith('same')) return 'success';
+  if (t.startsWith('⚠') || t.startsWith('!') || t.toLowerCase().startsWith('differs')) return 'warning';
+  if (t.startsWith('📤') || t.toLowerCase().includes('sent')) return 'info';
+  if (t.startsWith('⛔') || t.toLowerCase().includes('error')) return 'error';
   return 'neutral';
 }
 
@@ -149,28 +149,28 @@ class NimbusScheduleCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || typeof config !== 'object') {
-      throw new Error('Nepareiza kartiņas konfigurācija.');
+      throw new Error('Invalid card configuration.');
     }
     const rawPrograms = Array.isArray(config.programs) && config.programs.length > 0
       ? config.programs
       : [config];
 
     this._config = {
-      title: config.title || 'Siltumsūkņa grafiks',
-      comfort_label: config.comfort_label || 'Komforts',
-      eco_label: config.eco_label || 'Eko',
+      title: config.title || 'Heat pump schedule',
+      comfort_label: config.comfort_label || 'Comfort',
+      eco_label: config.eco_label || 'Eco',
       show_now_line: config.show_now_line !== false,
       show_legend: config.show_legend !== false,
       programs: rawPrograms.map((p, idx) => ({
-        name: p.name || p.title || (rawPrograms.length === 1 ? (config.title || 'Grafiks') : `Programma ${idx + 1}`),
+        name: p.name || p.title || (rawPrograms.length === 1 ? (config.title || 'Schedule') : `Program ${idx + 1}`),
         nimbus_entity: p.nimbus_entity || '',
         schedule_entity: p.schedule_entity || '',
         ha_code_entity: p.ha_code_entity || '',
         status_entity: p.status_entity || '',
         compare_script: p.compare_script || '',
         send_script: p.send_script || '',
-        comfort_label: p.comfort_label || config.comfort_label || 'Komforts',
-        eco_label: p.eco_label || config.eco_label || 'Eko',
+        comfort_label: p.comfort_label || config.comfort_label || 'Comfort',
+        eco_label: p.eco_label || config.eco_label || 'Eco',
       })),
     };
 
@@ -308,10 +308,10 @@ class NimbusScheduleCard extends HTMLElement {
       await this._hass.callService('script', 'turn_on', { entity_id: entityId });
       this._feedback = {
         type: 'info',
-        text: actionName === 'compare' ? 'Salīdzināšanas skripts izsaukts.' : 'Nosūtīšanas skripts izsaukts.',
+        text: actionName === 'compare' ? 'Compare script started.' : 'Send script started.',
       };
     } catch (_err) {
-      this._feedback = { type: 'error', text: 'Kļūda, izsaucot skriptu.' };
+      this._feedback = { type: 'error', text: 'Error while calling the script.' };
     } finally {
       this._busyAction = null;
       this._confirmSend = false;
@@ -338,7 +338,7 @@ class NimbusScheduleCard extends HTMLElement {
     const haWeek = this._getHaWeekSlots(prog);
     const statusText = statusObj && typeof statusObj.state === 'string' && statusObj.state.trim()
       ? statusObj.state.trim()
-      : (nimbusValid ? 'Statuss nav pieejams' : '(nav nolasīts) Nav nolasīts no siltumsūkņa');
+      : (nimbusValid ? 'Status not available' : '(not read) Not read from the heat pump yet');
     const tone = getStatusTone(statusText);
 
     const canEdit = Boolean(prog.schedule_entity);
@@ -359,8 +359,8 @@ class NimbusScheduleCard extends HTMLElement {
       ? `<div class="legend">
           <span class="leg"><i class="sw comfort"></i>${escapeHtml(prog.comfort_label)}</span>
           <span class="leg"><i class="sw eco"></i>${escapeHtml(prog.eco_label)}</span>
-          <span class="leg"><i class="sw ha"></i>Tikai HA (tiks pievienots)</span>
-          <span class="leg"><i class="sw diff"></i>Tikai Nimbus (tiks noņemts)</span>
+          <span class="leg"><i class="sw ha"></i>HA only (will be added)</span>
+          <span class="leg"><i class="sw diff"></i>Nimbus only (will be removed)</span>
         </div>` : '';
 
     const rowsHtml = DAYS_MON_TO_SUN.map((dNum) => {
@@ -379,12 +379,12 @@ class NimbusScheduleCard extends HTMLElement {
 
       const nRanges = typeof nimbusText[key] === 'string' && nimbusText[key].trim()
         ? nimbusText[key].trim()
-        : (nSlots ? (slotsToRanges(nSlots) || 'nav') : 'nav nolasīts');
-      const hRanges = hSlots ? (slotsToRanges(hSlots) || 'nav') : 'nav';
+        : (nSlots ? (slotsToRanges(nSlots) || 'none') : 'not read');
+      const hRanges = hSlots ? (slotsToRanges(hSlots) || 'none') : 'none';
       const tip = `${DAY_FULL[dNum]} — Nimbus: ${nRanges} | HA: ${hRanges}`;
 
       const trackContent = !nimbusValid
-        ? `<div class="unread">nav nolasīts</div>`
+        ? `<div class="unread">not read</div>`
         : this._buildSegments(nSlots, hSlots, exactMatch).map((s) => {
             const left = ((s.start / 48) * 100).toFixed(4);
             const width = (((s.end - s.start) / 48) * 100).toFixed(4);
@@ -402,7 +402,7 @@ class NimbusScheduleCard extends HTMLElement {
           <div class="row" data-day="${dNum}" title="${escapeAttr(tip)}">
             <div class="day-col">
               <span class="day-lbl">${escapeHtml(DAY_SHORT[dNum])}</span>
-              ${hasDiff ? `<span class="diff-lbl">atšķiras</span>` : ''}
+              ${hasDiff ? `<span class="diff-lbl">differs</span>` : ''}
             </div>
             <div class="bar-col">
               <div class="grid-bg" aria-hidden="true">
@@ -418,11 +418,11 @@ class NimbusScheduleCard extends HTMLElement {
 
     const confirmHtml = this._confirmSend
       ? `<div class="confirm" role="dialog">
-          <div class="confirm-title">Apstiprināt nosūtīšanu uz siltumsūkni</div>
-          <div class="confirm-body">Tiks veikta rakstīšana siltumsūknī (${escapeHtml(prog.name)}). Vai turpināt?</div>
+          <div class="confirm-title">Confirm sending to the heat pump</div>
+          <div class="confirm-body">This writes to the heat pump (${escapeHtml(prog.name)}). Continue?</div>
           <div class="confirm-btns">
-            <button type="button" class="btn" data-act="cancel-send">Atcelt</button>
-            <button type="button" class="btn primary" data-act="confirm-send">Sūtīt</button>
+            <button type="button" class="btn" data-act="cancel-send">Cancel</button>
+            <button type="button" class="btn primary" data-act="confirm-send">Send</button>
           </div>
         </div>` : '';
 
@@ -569,13 +569,13 @@ class NimbusScheduleCard extends HTMLElement {
         ${fbHtml}
         <div class="actions">
           <button type="button" class="btn" data-act="edit" ${canEdit ? '' : 'disabled'}>
-            <ha-icon icon="mdi:calendar-edit"></ha-icon><span>Rediģēt grafiku</span>
+            <ha-icon icon="mdi:calendar-edit"></ha-icon><span>Edit schedule</span>
           </button>
           <button type="button" class="btn" data-act="compare" ${canCompare ? '' : 'disabled'}>
-            <ha-icon icon="mdi:compare-horizontal"></ha-icon><span>Salīdzināt</span>
+            <ha-icon icon="mdi:compare-horizontal"></ha-icon><span>Compare</span>
           </button>
           <button type="button" class="btn primary" data-act="send" ${canSend ? '' : 'disabled'}>
-            <ha-icon icon="mdi:send"></ha-icon><span>Sūtīt uz siltumsūkni</span>
+            <ha-icon icon="mdi:send"></ha-icon><span>Send to heat pump</span>
           </button>
         </div>
       </ha-card>
@@ -639,6 +639,6 @@ if (!window.customCards.some((c) => c.type === 'nimbus-schedule-card')) {
   window.customCards.push({
     type: 'nimbus-schedule-card',
     name: 'Nimbus Schedule Card',
-    description: 'Siltumsūkņa nedēļas grafika un HA grafika salīdzināšanas kartiņa',
+    description: 'Compares the heat pump weekly schedule with a Home Assistant schedule helper',
   });
 }
