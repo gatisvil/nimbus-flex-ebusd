@@ -60,12 +60,7 @@ This is the byte that other configs skip with `IGN:1` / `IGN:2`.
 10fe2050 0b  [A][B][K][S][M] 00 00 00 00 00 00
 ```
 
-- **M** = operating mode:
-  - `00` winter (heating + DHW);
-  - `04` summer;
-  - `06` cooling only;
-  - `08` off;
-  - `0c` heating only.
+- **M** = always `00` here. An earlier report (#42) read it as the operating mode, but a Nimbus M70 owner tested all modes and a live switch: it stays `00` (#57). The mode is set and read with the flags `0120` (heating), `0220` (DHW) and `0f23` (cooling).
 - **K** = record number, 16 values: `01–06, 08, 09–0f, 11, 12` (`07` and `10` never seen).
 - **S** = rotating counter `00–0e`; it does not change the content.
 - **A B** = 2-hour look-ahead of a time program: 8 slots of 15 min, 2 bits each.
@@ -114,38 +109,74 @@ slot = (half << 4) | day      day: 0 = Sunday … 6 = Saturday, half: 0 = 00:00�
 
 ebusd write payload: `away;<min>;<hour>;<day>;<month>;<yy>;0`.
 
-## `c94b` – energy manager status (read by Sensys from 18)
+## `c94b` – energy manager status (Sensys 1.16.0, read by Sensys from 18)
 
-Raw byte, **hex**. Compared with ebusd heat-pump mode:
+Raw byte; the value is **decimal**. The official list is in the Nimbus Plus S NET R32 installation manual (parameter 1.16.0 "Energy Manager status"):
 
-| c94b | observed meaning | enum in claytonn73 config |
-|---|---|---|
-| `00` | stand-by, no demand | 0 standby |
-| `02` | space heating, compressor running | 2 heating_cycle |
-| `04` | DHW heating (schedule start, boost) | 4 dhw_cycle |
-| `14` | DHW requested at DHW schedule start, before DHW heating starts | 20 buffer_heating_and_dhw |
-| `16` | heating demand present, compressor stopped (most stand-by time) | 22 buffer_heating |
+| dec | hex | status | seen here |
+|---|---|---|---|
+| 0 | 00 | Standby | ✓ |
+| 1 | 01 | Antifreeze | |
+| 2 | 02 | Heating cycle | ✓ |
+| 3 | 03 | Heating temperature reached | |
+| 4 | 04 | DHW cycle | ✓ |
+| 5 | 05 | Thermal cleanse | ✓ |
+| 6 | 06 | Air purge | |
+| 7 | 07 | Chimney | |
+| 8 | 08 | Floor drying | |
+| 9 | 09 | No heat generation | |
+| 10 | 0a | Manual | |
+| 11 | 0b | Error | |
+| 12 | 0c | Initialization | |
+| 13 | 0d | OFF | |
+| 14 | 0e | Cooling | |
+| 15 | 0f | DHW antifreeze | |
+| 16 | 10 | PV | |
+| 17 | 11 | Dehumidification | |
+| 18 | 12 | Pump down | |
+| 19 | 13 | Defrost | |
+| 20 | 14 | Buffer heating + DHW | ✓ (at DHW schedule start) |
+| 21 | 15 | Buffer cooling + DHW | |
+| 22 | 16 | Buffer heating (zones fed from the buffer, compressor may be off) | ✓ |
+| 23 | 17 | Buffer cooling | |
+| 24 | 18 | Automatic calibration | |
 
-Defrost does not change `c94b`. Different firmware uses different numbers. On wrongisthenewright's unit, heating is `02`; on a Nimbus M70, heating is 22.
+It is a plain enum, not a bit field (confirmed on a Nimbus M70 in #57). Upstream `ariston.csv` is shifted by one from 3 on, because 3 = heating temperature reached is missing.
+
+## `ccf7` – buffer status (Sensys 20.1.4)
+
+0 Absent · 1 Disabled · 2 OFF · 3 Charged · 4 Charge request · 5 Antifreeze cycle · 6 Antifrost · 7 Buffer high probe error · 8 Buffer overtemperature · 9 Electric charge request · 10 Photovoltaic charge request.
+
+## `ca46` – heat pump mode (Sensys 13.9.0, TDM 1e)
+
+0 OFF · 1 Standby · 2 Cooling · 3 Heating · 4 Booster heating · 5 Booster cooling · 6 Rating heating · 7 Rating cooling · 8 Freeze protection · 9 Defrost · 10 High temperature protection · 11 Timeguard · 12 System fail · 13 Hard system fail · 14 Pump down · 15 Soft fail · 16 Rating only fan · 17 Defrost · 18 Cascade heating · 19 Cascade cooling. Upstream `ariston.csv` names 13–15 differently.
+
+## `c54b` – last inverter error (Sensys 13.9.1, TDM 1e)
+
+Sub-code of error 931 "Inverter error". It keeps the last value after the error clears, so it is not an "error active" flag. Codes for the single-phase 35/50/80 S outdoor units (manual p. 99): 1 output current sensor · 2 DC bus pre-charge · 3 input voltage sensor · 4 heat sink temperature sensor · 5 DSP & MCU communication · 6 input AC overcurrent · **17 misalignment between real and calculated compressor speed** · 27 absence of configuration. Full table for all sizes: [error-codes.md](error-codes.md).
+
+Observed here: 931 with sub-code 17 on a cold morning; the unit went `soft_fail` → `timeguard` and restarted on its own after about 3 minutes.
 
 ## `4bfd` (read together with `c94b`)
 
-2 bytes, unsigned little-endian. claytonn73 types it as minutes; the meaning is unknown.
+2 bytes, unsigned little-endian. claytonn73 types it as minutes. It looks like a bit field of active heat sources: 11 matches the backup heater 1 status (`1403`) exactly, and the heater-hours counter grew while it was 11.
 
 *Observed:*
 - 10 most of the time;
 - 11 a few hours a day, mostly during night heating;
 - 15 during every DHW boost, and once for 35 min of cold-night heating.
 
-Other units: 0 on Elco Aerotop, 42 on Nimbus Plus 150 S.
+Other units: 0 on Elco Aerotop and Nimbus Pocket M, 2 on Nimbus Compact M70 (with buffer), 42 on Nimbus Plus 150 S.
 
 ## Known IDs (this unit)
 
 | ID | Meaning | Value here |
 |---|---|---|
-| `712b` | thermal cleanse frequency (Sensys 1.9.8) | 28860 (range 1440–28860; Sensys shows 30 d) |
+| `712b` | thermal cleanse frequency (Sensys 1.9.8, range 24–481 h), in minutes: 28860 = 481 h (the factory default, shown as "30 d") | 28860 |
+| `602b` | Boost Time (Sensys 1.7.1): **space heating** flow-setpoint boost, +4 °C every N seconds up to +12 °C, only with ON/OFF thermoregulation. Not DHW boost | 960 s |
+| `7d26` | thermal cleanse temperature (1.23.0) | 60.0 °C |
 | `7e2b` | thermal cleanse start time (1.9.7) | `[min][hour]` |
-| `ca2a` | thermal cleanse max duration, h | 6 |
+| `ca2a` | thermal cleanse max duration (1.23.2), h; error 2P2 if not reached in time | 6 |
 | `c028` | DHW comfort function | 1 = timed |
 | `7547` | system pressure ×0.1 bar | 12 |
 | `d140` | configuration change counter (each device) | 255 on 18 |
