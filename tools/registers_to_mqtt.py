@@ -59,6 +59,7 @@ cl.connect(host, int(os.environ.get('BN_MQTT_PORT', '1883')), 60)
 cl.loop_start()
 oid = LOC.get('object_id', 'nimbus_register_list')
 cfg = {'name': LOC.get('name', 'Nimbus register list'), 'unique_id': oid, 'object_id': oid,
+       'default_entity_id': 'sensor.' + oid,  # newer HA versions use this instead of object_id
        'state_topic': 'nimbus_bn/registers/state', 'json_attributes_topic': 'nimbus_bn/registers/attr',
        'icon': 'mdi:table-search', 'unit_of_measurement': 'ID',
        'device': {'identifiers': ['nimbus_bridgenet_decoder']}}

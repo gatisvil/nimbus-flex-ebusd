@@ -28,13 +28,14 @@ Do not use 7f or 10 as the ebusd master address.
 | `2000` | read value(s) |
 | `2001` | read value with min/max |
 | `2002` | info / error history |
+| `2004` | error broadcast: error appears / clears (see below) |
 | `200e` | broadcast: `[ID][value][min][max]` |
 | `200f` | broadcast: status values |
 | `2010` | broadcast: notify value change |
 | `2020` | write (broadcast from the master that changes the value) |
 | `2050` | time-program look-ahead (see below) |
 | `2051` | time program (weekly schedule) |
-| `2070` | date/time from Sensys |
+| `2070` | date/time (normally from Sensys; any master can set it, see below) |
 | `2071` | holiday |
 | `2073` | gateway counter (ignore) |
 | `203a`/`203b` | bus scan / reply |
@@ -101,6 +102,67 @@ slot = (half << 4) | day      day: 0 = Sunday … 6 = Saturday, half: 0 = 00:00�
 
 *Observed:* the Sensys clock drifts about +11 s/day. With "Internet time" on, it was corrected only rarely (once in the first 10 days, a jump of about −190 s).
 
+**How the time is set.** On 24.11.2026 22:29:54 the Light Gateway (master `7f`) sent
+
+```
+7ffe2070 07 1d 16 18 0b 02 1a 01      = 22:29, 24.11.(20)26, Tuesday (Mon = 1), flag 01
+```
+
+and 0.1 s later Sensys started broadcasting the same time (offset went from +127 s to −54 s). There are no seconds in the frame; Sensys starts the new minute at :00 when it receives it. Sensys adopted the time from the gateway.
+
+**Tested from ebusd (09.12.2026): not accepted.** ebusd (master `31`) sent an identical, correctly formatted frame exactly at 17:10:00.18 (`31fe2070070a11090c031a01`, Sensys was about +111 s ahead). Sensys repeated it once 0.2 s later and then, 0.5 s after that, went back to its own time (`...0b...` = 17:11); its clock did not change.
+
+| Time (NTP) | Sender | Time in frame |
+|---|---|---|
+| 17:09:58.788 | Sensys `10` | 17:11 |
+| 17:10:00.179 | ebusd `31` | 17:10 |
+| 17:10:00.381 | Sensys `10` | 17:10 (echo) |
+| 17:10:00.888 | Sensys `10` | 17:11 (own time again) |
+
+A second test the same evening sent the frame **directly to Sensys as a slave** (`31 15 2070 07 …` at 19:42:00.2): Sensys answered with ACK and an empty reply, but its next broadcast (19:42:17) still showed its own time. So Sensys appears to accept time only from the gateway (`7f`), probably by sender address.
+
+**Setting the time by hand** (Sensys menu Date & Time, 19:54:44): Sensys broadcast the new time immediately, outside its 20 s cycle (`10fe2070 07 36 13 …` = 19:54), then continued every 20 s. Nothing else was sent to the energy manager or the gateway. While the Date & Time screen was open, Sensys sent three broadcast reads `10 fe 2001 02 0520` (no answer; meaning unknown, possibly the DST or Internet-time flag). The seconds restart at 0 when the minute is confirmed, so press OK exactly when the minute changes. No Ariston documentation or public report describing this was found. Not tried from any other address (sending as `7f` or `10` would impersonate real devices). Practical workaround: set the time by hand in Sensys menu 19.0.3 when the drift becomes noticeable (about 5–6 min in two months here).
+
+Last byte: `01` here (winter), also from the gateway. koszoaron's capture (October, summer time) shows a constant `0x11`, so bit 4 is probably DST. To be confirmed at the end of March.
+
+## `2004` – error broadcast
+
+Sent to `fe` by the device that has the error (`03` = heat pump, `13` = energy manager). Nimbus format:
+
+```
+ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] [device]
+```
+
+| Code bytes | Error |
+|---|---|
+| `0808` | 931 |
+| `0807` | 910 |
+| `07eb` | 9E4 |
+| `0801` | 926 |
+| `081c` | 2P3 |
+
+Some errors use a 1-byte form instead: `a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938.
+
+An active error is repeated about every 10 s; the "cleared" frame is repeated for about 7 minutes. Example from this unit, 08.12.2026: 931 active 05:55:06, cleared 05:57:07 (121 s). The standard `ariston.csv` 2004 line decodes only the 1-byte form; `decoder/bn.py` handles both and publishes `nimbus_bn/casted_error`.
+
+## `2020` writes: broadcast (`fe`) or direct to the energy manager (`18`)
+
+Most setpoints are written as a broadcast `fe 2020 [ID] [value]`, like Sensys does, and the energy manager confirms with `13 fe 2010 [ID] [value]` (e.g. thermal cleanse start `7e2b`, DHW setpoints).
+
+Some IDs are **ignored** when broadcast and must be sent **master-slave to the energy manager (`18`)**. Tested on 09.12.2026 with the quiet mode start time `692b` (Sensys 1.12.3, `[minute][hour]`):
+
+| Frame | Result |
+|---|---|
+| `31 fe 2020 04 692b 0f 16` (22:15, broadcast) | no confirmation, Sensys still showed 22:00 |
+| `31 18 2020 04 692b 0f 16` (22:15, to `18`) | ACK + empty reply; 4 s later `13 18 2010 04 692b 0f 16`; Sensys 1.12.3 and HA showed 22:15 |
+| `31 18 2020 04 692b 00 16` (22:00, to `18`) | same confirmation; restored, Sensys 22:00 |
+
+The Light Gateway also reads these IDs directly from `18` (`7f 18 2001 02 692b`). Rule of thumb: if a `fe 2020` write gets no `2010` confirmation, try `18 2020`. `6a2b` (quiet mode end, Sensys 1.12.4) behaves the same: tested the same evening, `31 18 2020 04 6a2b 0f 06` (06:15) was confirmed with `13 18 2010 04 6a2b 0f 06` and shown on Sensys, then restored to 06:00 the same way.
+
+A write can fail with `ERR: arbitration lost` when another master starts at the same moment; nothing reaches the device, so it is safe to resend once after a few seconds.
+
+The heat pump (TDM) main software version (Sensys menu 13.12.0 "SW Version main", under 13 Heat Pump TDM) on this unit is 21.01.192.
+
 ## `2071` – holiday
 
 ```
@@ -143,13 +205,15 @@ Raw byte; the value is **decimal**. The official list is in the Nimbus Plus S NE
 
 It is a plain enum, not a bit field (confirmed on a Nimbus M70 in #57). Upstream `ariston.csv` is shifted by one from 3 on, because 3 = heating temperature reached is missing.
 
+**R32 vs R410A:** the upstream list is correct for R410A units (the repo owner's Nimbus 70M, Italian manual: 0 stand-by, 1 antifreeze, 2 heating, 3 DHW, 4 thermal cleanse … 19 buffer heating + DHW, 20 buffer cooling + DHW). R32 firmware inserted "3 Heating temperature reached" and added 22–24, so R32 units need their own value list (discussed in #57).
+
 ## `ccf7` – buffer status (Sensys 20.1.4)
 
 0 Absent · 1 Disabled · 2 OFF · 3 Charged · 4 Charge request · 5 Antifreeze cycle · 6 Antifrost · 7 Buffer high probe error · 8 Buffer overtemperature · 9 Electric charge request · 10 Photovoltaic charge request.
 
 ## `ca46` – heat pump mode (Sensys 13.9.0, TDM 1e)
 
-0 OFF · 1 Standby · 2 Cooling · 3 Heating · 4 Booster heating · 5 Booster cooling · 6 Rating heating · 7 Rating cooling · 8 Freeze protection · 9 Defrost · 10 High temperature protection · 11 Timeguard · 12 System fail · 13 Hard system fail · 14 Pump down · 15 Soft fail · 16 Rating only fan · 17 Defrost · 18 Cascade heating · 19 Cascade cooling. Upstream `ariston.csv` names 13–15 differently.
+0 OFF · 1 Standby · 2 Cooling · 3 Heating · 4 Booster heating · 5 Booster cooling · 6 Rating heating · 7 Rating cooling · 8 Freeze protection · 9 Defrost · 10 High temperature protection · 11 Timeguard · 12 System fail · 13 Hard system fail · 14 Pump down · 15 Soft fail · 16 Rating only fan · 17 Defrost · 18 Cascade heating · 19 Cascade cooling. Upstream `ariston.csv` names 13–15 differently: on R410A units 13 = system error (service reset), 14 = refrigerant recovery, 15 = soft fail, and 16–19 do not exist. Same R32 vs R410A split as `c94b`.
 
 ## `c54b` – last inverter error (Sensys 13.9.1, TDM 1e)
 
@@ -168,6 +232,23 @@ Observed here: 931 with sub-code 17 on a cold morning; the unit went `soft_fail`
 
 Other units: 0 on Elco Aerotop and Nimbus Pocket M, 2 on Nimbus Compact M70 (with buffer), 42 on Nimbus Plus 150 S.
 
+## `4dfd` – quiet mode and DHW boost flags (read by Sensys from 18)
+
+Sensys reads it every ~10 s, usually as `10 18 2000 04 4dfd 7547` (with the system pressure) and also inside `2000 08 d140 4bfd 4cfd 4dfd`. 2 bytes `[lo][hi]`. First reported by BernardoTorio in #57 (Compact M 70M); checked here against three weeks of raw logs.
+
+`lo` is a bit field:
+
+| bit | meaning | evidence here |
+|---|---|---|
+| `0x01` | normal operation (not quiet) | `01` outside the quiet window |
+| `0x02` | **quiet mode active** | `02` from 22:00 to 06:00 every night, the 692b/6a2b window (Sensys 1.12.3/1.12.4); switches at the Sensys clock minute |
+| `0x04` | seen for 1–5 min just before a DHW boost | `05` at 17:53 → `09` at 17:54 on 27.11 |
+| `0x08` | **DHW boost running** | `09` during both boosts on 27.11 (17:54–18:59, 19:08–20:16) and on 19.11 / 21.11 |
+
+`hi` is always `00` here. On the Compact M 70M it is `01` heating/standby and `02` DHW.
+
+The decoder publishes it as the binary sensor "Quiet mode active" (`nimbus_bn/quiet`, attributes `lo`, `hi`, `boost`). Unlike the sensors for 692b/6a2b, it follows the actual state within ~10 s, without waiting for someone to read the window registers.
+
 ## Known IDs (this unit)
 
 | ID | Meaning | Value here |
@@ -182,7 +263,10 @@ Other units: 0 on Elco Aerotop and Nimbus Pocket M, 2 on Nimbus Compact M70 (wit
 | `d140` | configuration change counter (each device) | 255 on 18 |
 | `0591` / `0691` | Z5 / Z6 heat request | 0 |
 | `2073` | gateway counter | rotating |
-| `c5f8`/`c6f8`/`c3f8`, `d3f9`, `4eda–51da`, `cc9a` | unknown, constant here | — |
+| `cc4b` (gateway 84) | connectivity status (Sensys 19.1.0; value list from the owner's manual): 0 off, 1 initialization, 2 idle, 3 access point initializing, 4 access point on, 5 station connecting, 6 station connected (Wi-Fi, no cloud), 7 station provisioning, 8 server connected (cloud), 9 Wi-Fi error | 8 with cloud, 6 with the cloud blocked |
+| `c89c` (gateway 84) | software upgrade status (Sensys 19.1.4) | 0 |
+| `4eda–51da`, `c74b` | not present on this unit: the energy manager answers with mask `00` | — |
+| `c5f8`/`c6f8`/`c3f8`, `d3f9`, `cc9a` | unknown, constant here | — |
 
 ## Comparison with other units
 

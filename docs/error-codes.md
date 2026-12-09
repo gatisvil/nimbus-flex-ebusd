@@ -67,7 +67,7 @@ Reset types: **volatile** clears on its own · **user** reset from Sensys · **p
 | 9E36 / 9E37 | Compressor phase current imbalance | user / service |
 | 9E38 / 9E39 | Excessively steep compressor current variation | user / service |
 
-9E4 has been seen on this unit but is **not in the manual's list**.
+9E4 is **not in the manual's list**. Sensys shows it as **"Modbus communication error"** (menu 13.13.0): a communication fault on the Modbus link between the indoor and outdoor unit, related to 910. Seen here once, right after power-on, and it cleared by itself.
 
 ## Inverter sub-codes (error 931, Sensys 13.9.1, eBUS `c54b` on 1e)
 

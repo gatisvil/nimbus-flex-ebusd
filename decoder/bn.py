@@ -89,8 +89,79 @@ def hpstate(ts,b):
          'avots':'Sensys (10) -> 18, 2000 c94b',
          'nozime':T('hp_state_desc','Sensys 1.16.0 Energy Manager status (c94b, decimal, official list 0-24). 4bfd: 10 normally, 11 = backup heater 1 on, 15 = boost/thermal cleanse; exact bits not known.')})
     HP['k']=k; HP['pub']=now
+# --- 2004: error appear / clear broadcast. Nimbus format: ff 00 [02 active / 00 cleared] [code LE] [device] ---
+ERR16={0x0808:'931',0x0807:'910',0x07eb:'9E4',0x0801:'926',0x081c:'2P3'}
+ERR8={0xa5:'924',0x9e:'923',0x74:'970',0x8e:'2P7',0x8f:'938'}
+ERRN={'931':'Inverter error','910':'Inverter - TDM communication error','9E4':'Modbus communication error','924':'TDM - EM communication error',
+      '923':'Heating circuit pressure error','926':'Low pressure warning','2P3':'DHW boost setpoint not reached','970':'Aux pump configuration mismatch',
+      '2P7':'Pre-circulation error','938':'Anode fault'}
+ERRN.update(LOC.get('errors',{}))
+CE={'active':{},'last':None,'sig':None}
+def discovery_casterr():
+    cfg={'name':T('casted_error','Active error (live)'),'unique_id':'nimbus_bn_casted_error','object_id':'nimbus_bn_casted_error',
+         'state_topic':'nimbus_bn/casted_error','value_template':'{{ value_json.v }}','json_attributes_topic':'nimbus_bn/casted_error',
+         'availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:alert-octagon-outline'}
+    cl.publish('homeassistant/sensor/nimbus_bn_casted_error/config',json.dumps(cfg,ensure_ascii=False),retain=True)
+def casterr(ts,src,d):
+    # attribute keys: aktivas = active errors, pedeja = last cleared error {kods, nosaukums, sakums, beigas, ilgums_s, avots}
+    if len(d)<1: return
+    raw=d.hex()
+    if d[0]==0xff and len(d)>=5:
+        code=ERR16.get(d[3]|(d[4]<<8),'code 0x%04x'%(d[3]|(d[4]<<8))); act=(d[2]!=0)
+    else:
+        code=ERR8.get(d[0],'code 0x%02x'%d[0]); act=(len(d)>=2 and (d[1]&0xfe)!=0)
+    key=src+':'+code
+    if act and key not in CE['active']:
+        CE['active'][key]={'kods':code,'nosaukums':ERRN.get(code,''),'sakums':ts,'avots':src,'raw':raw}
+    elif (not act) and key in CE['active']:
+        e=CE['active'].pop(key)
+        try:
+            import datetime as _d
+            dur=int((_d.datetime.strptime(ts,'%Y-%m-%d %H:%M:%S')-_d.datetime.strptime(e['sakums'],'%Y-%m-%d %H:%M:%S')).total_seconds())
+        except Exception: dur=None
+        CE['last']={'kods':code,'nosaukums':e['nosaukums'],'sakums':e['sakums'],'beigas':ts,'ilgums_s':dur,'avots':src}
+    elif (not act) and CE['last'] is None:
+        CE['last']={'kods':code,'nosaukums':ERRN.get(code,''),'sakums':None,'beigas':ts,'ilgums_s':None,'avots':src}
+    sig=(tuple(sorted(CE['active'])),json.dumps(CE['last'],sort_keys=True))
+    if sig==CE['sig']: return
+    CE['sig']=sig
+    acts=list(CE['active'].values())
+    v=(', '.join(a['kods']+' '+a['nosaukums'] for a in acts)) if acts else T('none','none')
+    pubx('casted_error',{'v':v[:250],'aktivas':acts,'pedeja':CE['last'],'ts':ts,'raw':raw,
+        'avots':T('casted_error_src','bus broadcast fe 2004 (03 = heat pump, 13 = energy manager)'),
+        'nozime':T('casted_error_desc','Error appearing (active) and clearing in real time; an active error repeats about every 10 s, the clear frame for about 7 min.')})
+# --- 4dfd: quiet (silent) mode active, read by Sensys (10 -> 18 2000 ... 4dfd ...) every ~10 s ---
+# Reply byte lo is a bit field: 0x01 = normal, 0x02 = quiet mode on (follows the 692b/6a2b window),
+# 0x04 = seen for 1-5 min before a DHW boost, 0x08 = DHW boost running (lo 05 -> 09 -> 01). hi: 00 here
+# (01 heating/standby, 02 DHW on a Compact M 70M, issue #57). Width rule: ID high byte 40-7f = 2 bytes, else 1.
+QM={'k':None,'pub':0}
+def discovery_quiet():
+    cfg={'name':T('quiet_active','Quiet mode active'),'unique_id':'nimbus_bn_quiet_active','object_id':'nimbus_bn_quiet_active',
+         'state_topic':'nimbus_bn/quiet','value_template':'{{ value_json.v }}','payload_on':'on','payload_off':'off',
+         'json_attributes_topic':'nimbus_bn/quiet','availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:volume-off'}
+    cl.publish('homeassistant/binary_sensor/nimbus_bn_quiet_active/config',json.dumps(cfg,ensure_ascii=False),retain=True)
+def em_read(ts,b):
+    # 10 18 2000 [n] [ids...] [crc] [ack] [len] [mask] [values...]
+    n=b[4]; p=5+n
+    if len(b)<p+4 or b[p+1]!=0: return
+    ids=[b[5+2*i:7+2*i] for i in range(n//2)]; mask=b[p+3]; q=p+4
+    for i,idb in enumerate(ids):
+        if not (mask>>i)&1: continue
+        w=2 if 0x40<=idb[0]<=0x7f else 1
+        if q+w>len(b): return
+        if idb.hex()=='4dfd':
+            lo=b[q]; hi=b[q+1]
+            if not lo&0x03: return
+            v='on' if lo&0x02 else 'off'
+            k=(lo,hi); now=time.time()
+            if k!=QM['k'] or now-QM['pub']>1800:
+                pubx('quiet',{'v':v,'lo':lo,'hi':hi,'boost':bool(lo&0x08),'ts':ts,'avots':'Sensys (10) -> 18, 2000 4dfd',
+                              'nozime':T('quiet_desc','Quiet mode active now (4dfd low byte bit 0x02; 0x08 = DHW boost). Window: Sensys 1.12.3 / 1.12.4 (692b / 6a2b).')})
+                QM['k']=k; QM['pub']=now
+            return
+        q+=w
 def on_connect(c,u,f,rc,p=None):
-    c.publish('nimbus_bn/status','online',retain=True); discovery(); discovery_extra(); discovery_clock(); discovery_hpstate()
+    c.publish('nimbus_bn/status','online',retain=True); discovery(); discovery_extra(); discovery_clock(); discovery_hpstate(); discovery_casterr(); discovery_quiet()
 cl.on_connect=on_connect
 cl.connect(MQTT_HOST,int(os.environ.get('BN_MQTT_PORT','1883')),60); cl.loop_start()
 state={}; last_pub={}
@@ -189,10 +260,12 @@ def process(line):
         return
     b=unesc(m.group(2))
     if m.group(2).startswith('1018200008c94bd1404bfd4cfd'): hpstate(m.group(1),b); return
+    if m.group(2).startswith('10182000') and '4dfd' in m.group(2)[10:10+2*b[4]]: em_read(m.group(1),b); return
     if len(b)<6 or b[1]!=0xfe or b[2]!=0x20: return
     sb=b[3]; n=b[4]; d=b[5:5+n]
     if len(d)<n: return
     src='%02x'%b[0]; ts=m.group(1)
+    if sb==0x04: casterr(ts,src,d); return
     if sb==0x0e and n in (5,8):
         L=(n-2)//3; LENS.setdefault(d[:2].hex(),L)
         mn=int.from_bytes(d[2+L:2+2*L],'little',signed=(L==2)); mx=int.from_bytes(d[2+2*L:2+3*L],'little',signed=(L==2))
