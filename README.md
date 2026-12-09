@@ -13,7 +13,8 @@ Builds on [wrongisthenewright/ebusd-configuration-ariston-bridgenet](https://git
 
 | Folder | Content |
 |---|---|
-| `docs/protocol-notes.md` | Decoded protocol details: `2000` bitmask, `2050` look-ahead, `2051` schedules, `2070` clock, `2071` holiday, `c94b` status, known and unknown IDs |
+| `docs/protocol-notes.md` | Decoded protocol details: `2000` bitmask, `2050` look-ahead, `2051` schedules, `2070` clock, `2071` holiday, official `c94b` / `ccf7` / `ca46` / `c54b` enums, known and unknown IDs |
+| `docs/error-codes.md` | Indoor and outdoor error codes and the 931 inverter sub-codes (from the R32 installation manual) |
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
 | `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them to Home Assistant over MQTT discovery. It never sends anything on the bus. |
 | `homeassistant/` | Lovelace schedule card, scripts and automations (schedule compare/send, holiday, thermal cleanse, non-admin write bridge) |
@@ -60,7 +61,6 @@ See issue [#57](https://github.com/wrongisthenewright/ebusd-configuration-aristo
 - `2050` record numbers;
 - `2050` slot codes `10` / `11`;
 - the meaning of `4bfd`;
-- the unit of `712b`;
 - `c5f8` / `c6f8` / `c3f8`, `d3f9`, `cc9a`.
 
 Contributions and bus dumps from other Nimbus units are welcome.
