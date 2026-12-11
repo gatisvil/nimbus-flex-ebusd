@@ -35,9 +35,9 @@ Do not use 7f or 10 as the ebusd master address.
 | `2020` | write (broadcast from the master that changes the value) |
 | `2050` | time-program look-ahead (see below) |
 | `2051` | time program (weekly schedule) |
-| `2070` | date/time (normally from Sensys; any master can set it, see below) |
+| `2070` | date/time (Sensys accepts it only from the gateway `7f`; see below) |
 | `2071` | holiday |
-| `2073` | gateway counter (ignore) |
+| `2073` | zone temperature override (temp, until time/date, zone); see below |
 | `203a`/`203b` | bus scan / reply |
 
 ### First byte of a `2000` reply is a bitmask
@@ -47,7 +47,7 @@ When `2000` asks for several IDs, the reply starts with one bitmask byte, and th
 - `03` = two;
 - `0f` = four.
 
-This is the byte that other configs skip with `IGN:1` / `IGN:2`.
+This is the byte that other configs skip with `IGN:1` / `IGN:2`. The repo owner describes it as the number of returned parameters encoded as 2^n − 1 (`01`, `03`, `07`, `0f`; #57). In two days of logs here (09–10.12.2026, ~80 000 replies) every mask was `00`, `01`, `03`, `07` or `0f`: unsupported IDs only ever showed up as a whole reply with mask `00`, never as a gap such as `0b`. So the bitmask and the count readings cannot be told apart on this bus.
 
 ```
 7f18 2000 02 c94b                 -> 01 | 02
@@ -163,6 +163,16 @@ A write can fail with `ERR: arbitration lost` when another master starts at the 
 
 The heat pump (TDM) main software version (Sensys menu 13.12.0 "SW Version main", under 13 Heat Pump TDM) on this unit is 21.01.192.
 
+## `2073` – zone temperature override
+
+Explained by the repo owner in #57: when the Sensys knob is turned during heating, Sensys asks for a temperature and an end time, and the override is broadcast as
+
+```
+fe 2073 09 [temp ×10 UCH] [time 3 B] [date 3 B] [zone 2 B]     e.g. d7 = 21.5 °C
+```
+
+When no override is active the frame is broadcast with zeros. On this unit it comes from the gateway (`7f fe 2073 09 00 000000 000000 00 0N`), and the last byte rotates 01 → 06 (~67 frames each per day), i.e. "no override" for zones 1–6 in turn. A real override frame has not been captured here yet.
+
 ## `2071` – holiday
 
 ```
@@ -262,7 +272,7 @@ The decoder publishes it as the binary sensor "Quiet mode active" (`nimbus_bn/qu
 | `7547` | system pressure ×0.1 bar | 12 |
 | `d140` | configuration change counter (each device) | 255 on 18 |
 | `0591` / `0691` | Z5 / Z6 heat request | 0 |
-| `2073` | gateway counter | rotating |
+| `2073` | zone override, broadcast by the gateway `7f` | all zero, last byte = zone 1–6 in rotation |
 | `cc4b` (gateway 84) | connectivity status (Sensys 19.1.0; value list from the owner's manual): 0 off, 1 initialization, 2 idle, 3 access point initializing, 4 access point on, 5 station connecting, 6 station connected (Wi-Fi, no cloud), 7 station provisioning, 8 server connected (cloud), 9 Wi-Fi error | 8 with cloud, 6 with the cloud blocked |
 | `c89c` (gateway 84) | software upgrade status (Sensys 19.1.4) | 0 |
 | `4eda–51da`, `c74b` | not present on this unit: the energy manager answers with mask `00` | — |
