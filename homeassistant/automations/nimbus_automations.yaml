@@ -43,3 +43,34 @@
   actions:
     - action: script.nimbus_ku_grafiks_salidzinat
     - action: script.nimbus_bufera_grafiks_salidzinat
+
+# 3) Sensys clock sync: every night at 03:00:00 send the Home Assistant time to Sensys (fe 2070).
+#    Needs the ebusd message energymgr/clock_set (ebusd/nimbus_local.csv) and Sensys menu
+#    19.0.3 "Internet time" OFF; with it on, Sensys ignores the frame. There is no seconds field,
+#    so it is sent at :00. The bus is often busy at :00 ("arbitration lost"), so it retries up to
+#    4 times about 1 s apart. The last value (flag) is 1 = winter; the summer value is unconfirmed.
+- id: nimbus_sensys_clock_sync
+  alias: "Nimbus: Sensys clock sync"
+  mode: single
+  triggers:
+    - trigger: time
+      at: "03:00:00"
+  actions:
+    - repeat:
+        sequence:
+          - action: mqtt.publish
+            data:
+              topic: ebusd/energymgr/clock_set/set
+              payload: >-
+                {{ now().minute }};{{ now().hour }};{{ now().day }};{{ now().month }};{{ now().isoweekday() }};{{ now().year % 100 }};1
+          - wait_for_trigger:
+              - trigger: mqtt
+                topic: ebusd/energymgr/clock_set
+            timeout:
+              seconds: 4
+            continue_on_timeout: true
+        until:
+          - condition: template
+            value_template: >-
+              {{ repeat.index >= 4 or now().second >= 6
+                 or (wait.trigger is not none and 'ERR' not in (wait.trigger.payload | string)) }}
