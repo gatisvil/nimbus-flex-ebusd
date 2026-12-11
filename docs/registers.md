@@ -48,7 +48,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | Frame | Meaning | Status |
 |---|---|---|
 | `fe 2004` | Error broadcast. `ff 00 [02 active / 00 resolved] [code] [device]`; 2-byte codes LE (e.g. `0808` = 931, `0807` = 910, `07eb` = 9E4, `0801` = 926, `081c` = 2P3), some 1-byte codes (`a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938). Active errors repeat about every 10 s, the "resolved" frame for about 7 min. See [error-codes.md](error-codes.md). | confirmed |
-| `fe 2070` | Clock. `07 [min] [hour] [day] [month] [weekday, Mon=1] [yy] [flag]`, no seconds. Sensys adopts the time from any master that sends it (the gateway did once). Last byte: `01` here in winter, `11` seen elsewhere in October → bit 4 is probably DST. | confirmed (flag byte: hypothesis) |
+| `fe 2070` | Clock. `07 [min] [hour] [day] [month] [weekday, Mon=1] [yy] [flag]`, no seconds. Sensys adopts it from the gateway (`7f`) and, when Internet time (19.0.3, gateway `1421`) is off, also from ebusd (`31`); see [protocol-notes](protocol-notes.md#2070--date-and-time-sensys). Last byte: `01` here in winter, `11` seen elsewhere in October → bit 4 is probably DST. | confirmed (flag byte: hypothesis) |
 | `2002` | Error history and software version (`03 04 nn` = history entries, `03 00 00 00` = version). | partly decoded |
 | `2050` / `2051` | Time programs heating / DHW. | partly decoded |
 
@@ -760,18 +760,21 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `cdf8` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 64. | 100 |
 | `40fb` | unsupported | Frames sent by Light Gateway (7f). | – |
 | `c5fc` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `4cfd` | unknown | Answered to 2000 multi-reads; frames sent by Sensys (10); constant raw value 0000. | 0 (0.0) |
+| `4cfd` | unknown | Answered to 2000 multi-reads; frames sent by Sensys (10); constant raw value 0000. Not shown in Sensys menus 1.16/1.17. | 0 (0.0) |
 | `50fd` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value fd00. | 253 (25.3) |
 | `fdfd` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00c7. | -14592 (-1459.2) |
 
 ## Light Gateway (slave 84)
 
-54 IDs: 12 confirmed, 15 hypothesis, 27 unknown.
+54 IDs: 15 confirmed, 12 hypothesis, 27 unknown.
 
 ### Confirmed
 
 | ID | Label | Menu | Unit / ÷ | Values / notes | Writable |
 |---|---|---|---|---|---|
+| `0921` | Wi-Fi on/off (Sensys 19.0.0) | 19.0.0 |  | 0=off;1=on | user (via Sensys) |
+| `1421` | Internet time on/off (Sensys 19.0.3); must be 0 for ebusd to set the clock | 19.0.3 |  | 0=off;1=on | user (via Sensys) |
+| `0488` | Internet weather on/off (Sensys 19.0.4) | 19.0.4 |  | 0=off;1=on | user (via Sensys) |
 | `7617` | Online outdoor temperature (Sensys 19.1.5) | 19.1.5 / 19.1.6 | °C ÷10 |  | read-only |
 | `6126` | DHW comfort setpoint | 1.9.0 | °C ÷10 |  | user |
 | `6226` | DHW reduced setpoint | 1.9.1 | °C ÷10 |  | user |
@@ -789,10 +792,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `0921` | Connectivity setting flag (one of Sensys 19.0.0 Wi-Fi on/off, 19.0.3 Internet time, 19.0.4 Internet weather) | Sensys menu walk 09.12.2026: the three IDs are read exactly while 19.0.x is open and all show 1, like the three setting… | `01` |
-| `1421` | Connectivity setting flag (one of Sensys 19.0.0 Wi-Fi on/off, 19.0.3 Internet time, 19.0.4 Internet weather) | Sensys menu walk 09.12.2026: the three IDs are read exactly while 19.0.x is open and all show 1, like the three setting… | `01` |
 | `d140` | Configuration change counter | same value on this device over the whole capture; read first in most multi-reads (all upstream configs treat it as a co… | `01 08` |
-| `0488` | Connectivity setting flag (one of Sensys 19.0.0 Wi-Fi on/off, 19.0.3 Internet time, 19.0.4 Internet weather) | Sensys menu walk 09.12.2026: the three IDs are read exactly while 19.0.x is open and all show 1, like the three setting… | `01` |
 | `0990` | z1 override active | confirmed on another Nimbus installation (koszoaron); not verified here | `00` |
 | `0a90` | – | named in: claytonn73, koszoaron | `00 93` |
 | `0b90` | – | named in: claytonn73, koszoaron | `00 85` |

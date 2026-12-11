@@ -35,7 +35,7 @@ Do not use 7f or 10 as the ebusd master address.
 | `2020` | write (broadcast from the master that changes the value) |
 | `2050` | time-program look-ahead (see below) |
 | `2051` | time program (weekly schedule) |
-| `2070` | date/time (Sensys accepts it only from the gateway `7f`; see below) |
+| `2070` | date/time (Sensys accepts it from the gateway `7f`, and from any master when Internet time is off; see below) |
 | `2071` | holiday |
 | `2073` | zone temperature override (temp, until time/date, zone); see below |
 | `203a`/`203b` | bus scan / reply |
@@ -110,20 +110,23 @@ slot = (half << 4) | day      day: 0 = Sunday … 6 = Saturday, half: 0 = 00:00�
 
 and 0.1 s later Sensys started broadcasting the same time (offset went from +127 s to −54 s). There are no seconds in the frame; Sensys starts the new minute at :00 when it receives it. Sensys adopted the time from the gateway.
 
-**Tested from ebusd (09.12.2026): not accepted.** ebusd (master `31`) sent an identical, correctly formatted frame exactly at 17:10:00.18 (`31fe2070070a11090c031a01`, Sensys was about +111 s ahead). Sensys repeated it once 0.2 s later and then, 0.5 s after that, went back to its own time (`...0b...` = 17:11); its clock did not change.
+**Setting it from ebusd works when Internet time is off (11.12.2026).** Sensys ignores a clock frame from ebusd while Sensys menu 19.0.3 "Internet time" is on, and accepts it once that setting is off. The setting lives in the gateway as ID `1421` (Sensys writes `10 84 2020 03 1421 00` when it is switched off). The gateway's Wi-Fi switch (19.0.0, `0921`) makes no difference.
 
-| Time (NTP) | Sender | Time in frame |
-|---|---|---|
-| 17:09:58.788 | Sensys `10` | 17:11 |
-| 17:10:00.179 | ebusd `31` | 17:10 |
-| 17:10:00.381 | Sensys `10` | 17:10 (echo) |
-| 17:10:00.888 | Sensys `10` | 17:11 (own time again) |
+| Date | Internet time (`1421`) | Wi-Fi (`0921`) | Frame from ebusd `31` | Result |
+|---|---|---|---|---|
+| 09.12. 17:10:00 | on | on | `31fe2070 07 0a 11 09 0c 03 1a 01` (broadcast) | Sensys echoed it, 0.5 s later back to its own time |
+| 09.12. 19:42:00 | on | on | `31 15 2070 07 …` (directly to Sensys) | ACK, time ignored |
+| 11.12. 16:22:00 | **off** | off | `31fe2070 07 1b 10 0b 0c 04 1a 01` (16:27, deliberately +5 min, weekday wrong) | **accepted**: Sensys broadcast 16:27 with weekday corrected to `05`, kept it |
+| 11.12. 16:23:00 | off | off | `31fe2070 07 17 10 0b 0c 05 1a 01` (16:23) | accepted |
+| 11.12. 16:27:00 / 16:28:00 | off | **on** | +5 min, then the correct time | both accepted |
 
-A second test the same evening sent the frame **directly to Sensys as a slave** (`31 15 2070 07 …` at 19:42:00.2): Sensys answered with ACK and an empty reply, but its next broadcast (19:42:17) still showed its own time. So Sensys appears to accept time only from the gateway (`7f`), probably by sender address.
+ebusd definition: `clock_set` in [`ebusd/nimbus_local.csv`](../ebusd/nimbus_local.csv) (`minute;hour;day;month;weekday;yy;flag`, weekday Mon = 1). Send it exactly at `hh:mm:00`: there is no seconds field and Sensys starts the minute at :00 when it receives the frame. At :00 the bus is often busy and the first try can fail with `arbitration lost`; retrying within a second or two is fine. A daily Home Assistant automation that does this is in [`homeassistant/automations/nimbus_automations.yaml`](../homeassistant/automations/nimbus_automations.yaml) (`nimbus_sensys_clock_sync`).
 
-**Setting the time by hand** (Sensys menu Date & Time, 19:54:44): Sensys broadcast the new time immediately, outside its 20 s cycle (`10fe2070 07 36 13 …` = 19:54), then continued every 20 s. Nothing else was sent to the energy manager or the gateway. While the Date & Time screen was open, Sensys sent three broadcast reads `10 fe 2001 02 0520` (no answer; meaning unknown, possibly the DST or Internet-time flag). The seconds restart at 0 when the minute is confirmed, so press OK exactly when the minute changes. No Ariston documentation or public report describing this was found. Not tried from any other address (sending as `7f` or `10` would impersonate real devices). Practical workaround: set the time by hand in Sensys menu 19.0.3 when the drift becomes noticeable (about 5–6 min in two months here).
+Background: with Internet time on, the clock was corrected only rarely even while the gateway was online (once in the first 10 days), and not at all after the gateway lost internet access, so it drifted about +11 s/day.
 
-Last byte: `01` here (winter), also from the gateway. koszoaron's capture (October, summer time) shows a constant `0x11`, so bit 4 is probably DST. To be confirmed at the end of March.
+**Setting the time by hand** (Sensys menu Date & Time): Sensys broadcasts the new time immediately, outside its 20 s cycle, then continues every 20 s. While the Date & Time screen is open, Sensys sends three broadcast reads `10 fe 2001 02 0520` (no answer; `0520` on the energy manager is 1.0.6 Thermoregulation, so the meaning here is unclear). The seconds restart at 0 when the minute is confirmed, so press OK exactly when the minute changes.
+
+Last byte: `01` here (winter), also from the gateway. koszoaron's capture (October, summer time) shows a constant `0x11`, so bit 4 is probably DST. To be confirmed at the end of March. The clock-sync automation currently always sends `01`.
 
 ## `2004` – error broadcast
 

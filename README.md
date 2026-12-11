@@ -18,7 +18,7 @@ Builds on the public BridgeNet work listed under [Sources and credits](#sources-
 | `docs/error-codes.md` | Indoor and outdoor error codes and the 931 inverter sub-codes (from the R32 installation manual) |
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
 | `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them to Home Assistant over MQTT discovery. It never sends anything on the bus. |
-| `homeassistant/` | Lovelace schedule card, scripts and automations (schedule compare/send, holiday, thermal cleanse, non-admin write bridge) |
+| `homeassistant/` | Lovelace schedule card, scripts and automations (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge) |
 | `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card) |
 
 ## Hardware
@@ -47,6 +47,7 @@ Each write below was tested with the Sensys checked on site, and every value was
 | Holiday on / off | `2071` (`ebusd/energymgr/holiday_set/set`) |
 | Thermal cleanse start time | `7e2b` via `2020` |
 | DHW and buffer weekly schedules | `2051` from a Home Assistant `schedule` helper (compare + send scripts) |
+| Sensys clock (daily sync) | `2070` (`ebusd/energymgr/clock_set/set`); needs Sensys 19.0.3 Internet time **off**, see `docs/protocol-notes.md` |
 | System pressure, error history, energy counters | ebusd reads |
 | Heat pump status (`c94b`), Sensys clock offset, current schedule level | `bn.py` (passive) |
 
@@ -62,7 +63,8 @@ See issue [#57](https://github.com/wrongisthenewright/ebusd-configuration-aristo
 - `2050` record numbers;
 - `2050` slot codes `10` / `11`;
 - the meaning of `4bfd`;
-- `c5f8` / `c6f8` / `c3f8`, `d3f9`, `cc9a`.
+- `c5f8` / `c6f8` / `c3f8`, `d3f9`, `cc9a`;
+- the `2070` flag byte in summer time (does Sensys switch DST by itself with Internet time off?).
 
 Contributions and bus dumps from other Nimbus units are welcome.
 

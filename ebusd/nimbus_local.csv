@@ -79,6 +79,8 @@ w,energymgr,holiday_set,Holiday 2071 (status 0=home 3=away; until min hour day m
 w,energymgr,z1_mode_set,Zone 1 mode c679 (2=heat manual 3=auto; tested from 31),,fe,2020,c679,value,m,UCH,0=off;2=heat;3=auto,,
 w,energymgr,z2_mode_set,Zone 2 mode c67a (NOT TESTED),,fe,2020,c67a,value,m,UCH,0=off;2=heat;3=auto,,
 w,energymgr,z3_mode_set,Zone 3 mode c67b (NOT TESTED),,fe,2020,c67b,value,m,UCH,0=off;2=heat;3=auto,,
+# --- Added 11.12.2026: Sensys clock (fe 2070). Sensys accepts it from ebusd only when Internet time (19.0.3, gateway 1421) is OFF. Send exactly at hh:mm:00 (no seconds field). Weekday Mon=1..Sun=7; flag 01 in winter (summer value unconfirmed). Tested 11.12.2026 from 31.
+w,energymgr,clock_set,Set Sensys date/time via fe 2070 (send at hh:mm:00; needs Sensys Internet time OFF),,fe,2070,,minute,m,UCH,,,,hour,m,UCH,,,,day,m,UCH,,,,month,m,UCH,,,,weekday,m,UCH,,,,year,m,UCH,,,,flag,m,UCH,,,
 # --- Added 20.11.2026: error history entries 2..9 (Sensys 1.21.0 EM / 13.13.0 HP), low poll priority ---
 r9,energymgr,error_hist_2,EM error history entry 2 (2002 04 02),,18,2002,040200,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
 r9,energymgr,error_hist_3,EM error history entry 3 (2002 04 03),,18,2002,040300,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
