@@ -8,7 +8,7 @@ How the energy manager decides to switch on the internal CH backup heater on thi
 |---|---|---|---|
 | 1.3.0 | `1488` | 0 | CH auxiliary heater logic: integration/backup (factory default 1 = only if the HP is unavailable) |
 | 1.3.1 | `dd28` | 2 | active heater stages |
-| 1.3.2 | `c728` | 0 | profile (manual: 0 = Eco Plus; 5 = custom, needed to edit 1.3.3–1.3.5) |
+| 1.3.2 | `c728` | 0 | profile: 0 = Eco Plus (slowest) … 4 = Comfort Plus, 5 = custom; 1.3.3–1.3.5 apply only with 5 |
 | 1.3.3 | `da8d` | 120 | delay timer, min |
 | 1.3.4 | `6f8c` | 200 | release integral threshold, °C·min |
 | 1.3.5 | `708c` | 30 | reset integral threshold, °C·min |
@@ -36,7 +36,7 @@ Fit over 01.–15.12 (26 heater onsets):
 | 200 (= 1.3.4) | 14 | 17 | predicted 12–27 min too early |
 | **300** | **20** | **4** | **−13 … +10 min, median +3** |
 
-The timing fits 1.3.3 exactly. The threshold fits better at ~300 than at 200. So either the error is computed against something ~1 °C lower than the upper probe, or the EM scales the integral differently. Not resolved.
+The timing fits 120 min and the threshold fits ~300. According to the manual, 1.3.3–1.3.5 are used only when 1.3.2 = 5 (custom). Here 1.3.2 = 0 (Eco Plus, the slowest preset; Sensys photo 16.11.2026 shows `0`), so the EM most likely uses the built-in Eco Plus values, not the 120 / 200 / 30 shown in 1.3.3–1.3.5. The fit suggests that Eco Plus is about **120 min delay and ~300 °C·min release**.
 
 Other error signals fit worse: flow setpoint − HP flow (B) or buffer setpoint − HP flow (C) give 13–18 hits with many false alarms. Freezing or resetting the integral during defrosts does not help.
 
