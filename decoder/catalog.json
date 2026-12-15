@@ -783,5 +783,32 @@
    "2": "always"
   },
   "icon": "mdi:water-boiler"
+ },
+ "649f": {
+  "key": "buffer_setpoint_eff",
+  "name": "Buffer setpoint in effect",
+  "desc": "Broadcast by the energy manager (13 fe 2010) with d99c and ccf7. Comfort setpoint during comfort periods, reduced setpoint during reduced periods of the buffer time program. Verified 15.12.",
+  "sensys": "-",
+  "writable": "no",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:thermometer-water"
+ },
+ "d99c": {
+  "key": "buffer_setpoint_level",
+  "name": "Buffer setpoint level",
+  "desc": "1 = reduced, 2 = comfort. Follows the buffer time program (switches within ~1 min of the program edge). 1 byte.",
+  "sensys": "-",
+  "writable": "no",
+  "ha": true,
+  "signed": false,
+  "len": 1,
+  "enum": {
+   "1": "reduced",
+   "2": "comfort"
+  },
+  "icon": "mdi:calendar-clock"
  }
 }

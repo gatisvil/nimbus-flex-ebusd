@@ -148,6 +148,17 @@ Some errors use a 1-byte form instead: `a5` = 924, `9e` = 923, `74` = 970, `8e` 
 
 An active error is repeated about every 10 s; the "cleared" frame is repeated for about 7 minutes. Example from this unit, 08.12.2026: 931 active 05:55:06, cleared 05:57:07 (121 s). The standard `ariston.csv` 2004 line decodes only the 1-byte form; `decoder/bn.py` handles both and publishes `nimbus_bn/casted_error`.
 
+
+## `2002` – error history
+
+Read with `2002 03 04 [slot] 00` (slots 0–9) from the heat pump `1e` or the energy manager `18`. Reply, 11 bytes: `ff 00 [code, 2 bytes LE] [YY MM DD hh mm] 00 15`. `ff ff ff ff ff` = no date stored.
+
+```
+311e2002 03 04 01 00 -> 0b ff 00 0808 1a 0b 12 02 39 00 15     931, 26-11-18 02:57
+311e2002 03 04 02 00 -> 0b ff 00 eb07 ff ff ff ff ff 00 15     9E4, no date
+```
+
+*Observed:* the 9E4 entries never carry a date, like slot 0 on the Compact M 70M. `2002 03 00 00 00` returns the board version instead. Polled by `ebusd/nimbus_local.csv` (`error_hist_*`).
 ## `2020` writes: broadcast (`fe`) or direct to the energy manager (`18`)
 
 Most setpoints are written as a broadcast `fe 2020 [ID] [value]`, like Sensys does, and the energy manager confirms with `13 fe 2010 [ID] [value]` (e.g. thermal cleanse start `7e2b`, DHW setpoints).
@@ -224,6 +235,27 @@ It is a plain enum, not a bit field (confirmed on a Nimbus M70 in #57). Upstream
 
 0 Absent · 1 Disabled · 2 OFF · 3 Charged · 4 Charge request · 5 Antifreeze cycle · 6 Antifrost · 7 Buffer high probe error · 8 Buffer overtemperature · 9 Electric charge request · 10 Photovoltaic charge request.
 
+## `649f` / `d99c` – buffer setpoint in effect
+
+The energy manager broadcasts both, about every 15 min and at each change, together with `ccf7` or the lower buffer probe `769e`:
+
+```
+13fe2010 0d d99c 02 00 ccf7 04 00 649f 6801 00     d99c = 2, 649f = 36.0 °C
+13fe2010 0d d99c 01 00 ccf7 03 00 649f 4a01 00     d99c = 1, 649f = 33.0 °C
+13fe2010 0e d99c 02 00 649f 6801 00 769e 2c01 00
+```
+
+- `649f`: buffer setpoint in effect, SIN ×0.1 °C.
+- `d99c`: setpoint level, **1 byte**: 1 = reduced, 2 = comfort.
+
+*Observed (13.–15.12.2026):* `d99c` goes 2 → 1 at 22:01 and 1 → 2 at 06:01 every day, matching the buffer time program here (reduced 22:00–06:00). `649f` switches with it between the comfort and reduced buffer temperatures set in Sensys (36 / 33 °C). Same IDs and meaning on a Compact M 70M (BernardoTorio, #57).
+
+`d99c` has no fixed length in the frame, and the 2-byte guess splits these frames wrongly (`649f` was lost). The decoder now takes the width from the catalog (`"len": 1`).
+
+## `42f7` – energy manager configuration revision (candidate)
+
+Broadcast by the energy manager in `13fe2010 0a 6447 0000 00 42f7 [18][N] 00`. The first byte is always `0x18` (also `18` on the Compact M 70M). The second byte steps up by one on days when settings were written (18.–21.11, 27.11, 09.12, 11.12) and stays the same otherwise. It wrapped once, `0x41` → `0x03` on 02.12. Which writes count is not confirmed.
+
 ## `ca46` – heat pump mode (Sensys 13.9.0, TDM 1e)
 
 0 OFF · 1 Standby · 2 Cooling · 3 Heating · 4 Booster heating · 5 Booster cooling · 6 Rating heating · 7 Rating cooling · 8 Freeze protection · 9 Defrost · 10 High temperature protection · 11 Timeguard · 12 System fail · 13 Hard system fail · 14 Pump down · 15 Soft fail · 16 Rating only fan · 17 Defrost · 18 Cascade heating · 19 Cascade cooling. Upstream `ariston.csv` names 13–15 differently: on R410A units 13 = system error (service reset), 14 = refrigerant recovery, 15 = soft fail, and 16–19 do not exist. Same R32 vs R410A split as `c94b`.
@@ -244,6 +276,8 @@ Observed here: 931 with sub-code 17 on a cold morning; the unit went `soft_fail`
 - 15 during every DHW boost, and once for 35 min of cold-night heating.
 
 Other units: 0 on Elco Aerotop and Nimbus Pocket M, 2 on Nimbus Compact M70 (with buffer), 42 on Nimbus Plus 150 S.
+
+On the Compact M 70M it is not a heater mask: it is 1 during DHW with both heaters off, and there `4bfd = 3 − high byte of 4dfd` (BernardoTorio, #57). That rule cannot hold here, because the `4dfd` high byte is always `00` on this unit. The heater link above is for the Flex only.
 
 ## `4dfd` – quiet mode and DHW boost flags (read by Sensys from 18)
 

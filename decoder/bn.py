@@ -31,7 +31,8 @@ def split(d,st):
         if i==len(d): return acc
         if i+2>len(d): return None
         idh=d[i:i+2].hex()
-        for L in ([LENS[idh]] if idh in LENS else [2,1]):
+        kl=LENS.get(idh) or CAT.get(idh,{}).get('len')   # catalog 'len' seeds IDs whose width the split cannot guess
+        for L in ([kl] if kl else [2,1]):
             j=i+2+L+st
             if j<=len(d):
                 r=rec(j,acc+[(idh,d[i+2:i+2+L])])
