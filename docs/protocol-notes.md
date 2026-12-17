@@ -296,6 +296,16 @@ Sensys reads it every ~10 s, usually as `10 18 2000 04 4dfd 7547` (with the syst
 
 The decoder publishes it as the binary sensor "Quiet mode active" (`nimbus_bn/quiet`, attributes `lo`, `hi`, `boost`). Unlike the sensors for 692b/6a2b, it follows the actual state within ~10 s, without waiting for someone to read the window registers.
 
+## Polling safety: reads of `1e` that trigger a bus re-scan
+
+On 14.12.2026 we added one ebusd poll to the heat pump (`1e 2000 c446 704f 1c45 0316 0c45 1045`, every few minutes). Every one of 45 reads was followed about 8 s later by a full bus re-scan (`00 fe 203a 01 xx` for all addresses, then `2031`/`2034`/`2036` identification and a full Sensys re-read). During it the energy manager dropped the heat pump request for about 2 minutes (heat pump standby, then timeguard), and the backup heater delay timer restarted each time. With the poll stopped there were no re-scans (checked 15.–16.12.). Which of the six IDs causes it is unknown; koszoaron reads `1045` and similar IDs three at a time on request without reporting this.
+
+Rules we follow now:
+- never poll `203a` / `203b`; run ebusd with `--scanconfig=off`;
+- a new poll first goes in as `r` (read on request only), is read a few times, and the raw archive is checked for `00fe203a0102` scans and `ca46` = 11 (timeguard) before it becomes periodic.
+
+`c446` (Sensys 13.10.2) is the compressor frequency cap. On a Nimbus Plus it drops 100 → 75 in quiet mode; on this Flex it stayed 100 in all reads, also inside the quiet window (`4dfd` = 2). The effect of quiet mode is visible here in `cb46` (compressor Hz) instead.
+
 ## Known IDs (this unit)
 
 | ID | Meaning | Value here |
