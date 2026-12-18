@@ -1,4 +1,15 @@
 {
+ "ebusd/energymgr/buffer_activation": {
+  "max": {
+   "value": 1
+  },
+  "min": {
+   "value": 0
+  },
+  "value": {
+   "value": "on"
+  }
+ },
  "ebusd/energymgr/buffer_charge_hours": {
   "heating": {
    "value": 841.4
@@ -194,6 +205,58 @@
    "value": 14
   }
  },
+ "ebusd/energymgr/error_hist_1": {
+  "code16": {
+   "value": "none"
+  },
+  "code8": {
+   "value": "923"
+  },
+  "day": {
+   "value": 15
+  },
+  "hour": {
+   "value": 14
+  },
+  "list": {
+   "value": 14
+  },
+  "minute": {
+   "value": 17
+  },
+  "month": {
+   "value": 12
+  },
+  "year": {
+   "value": 25
+  }
+ },
+ "ebusd/energymgr/error_hist_2": {
+  "code16": {
+   "value": "926"
+  },
+  "code8": {
+   "value": null
+  },
+  "day": {
+   "value": 15
+  },
+  "hour": {
+   "value": 14
+  },
+  "list": {
+   "value": 14
+  },
+  "minute": {
+   "value": 17
+  },
+  "month": {
+   "value": 12
+  },
+  "year": {
+   "value": 25
+  }
+ },
  "ebusd/energymgr/ext_temp": {
   "0": {
    "name": "",
@@ -216,6 +279,12 @@
    "value": 0
   }
  },
+ "ebusd/energymgr/heating_mode": {
+  "0": {
+   "name": "",
+   "value": "eco"
+  }
+ },
  "ebusd/energymgr/heating_status": {
   "onoff": {
    "value": "on"
@@ -236,6 +305,165 @@
   "0": {
    "name": "",
    "value": 34.3
+  }
+ },
+ "ebusd/energymgr/hybrid_status": {
+  "0": {
+   "name": "",
+   "value": "heating_pause"
+  }
+ },
+ "ebusd/energymgr/inst_ch_heaters": {
+  "logic": {
+   "value": "only_if_hp_unavailable"
+  },
+  "p6f8c": {
+   "value": 200
+  },
+  "p708c": {
+   "value": 30
+  },
+  "pda8d": {
+   "value": 120
+  },
+  "stages": {
+   "value": 2
+  }
+ },
+ "ebusd/energymgr/inst_dhw_heaters": {
+  "delay": {
+   "value": 60.0
+  },
+  "dhw_mode": {
+   "value": 0
+  },
+  "logic": {
+   "value": "integration_backup"
+  },
+  "max_charge_time": {
+   "value": 60
+  },
+  "release_integral": {
+   "value": 200
+  },
+  "stages": {
+   "value": 2
+  },
+  "tank_heater": {
+   "value": "none"
+  }
+ },
+ "ebusd/energymgr/inst_ext_limits": {
+  "boiler_off_temp": {
+   "value": 35.0
+  },
+  "hp_off_ch_temp": {
+   "value": -20.0
+  },
+  "hp_off_dhw_temp": {
+   "value": -20.0
+  }
+ },
+ "ebusd/energymgr/inst_misc1": {
+  "antiblock": {
+   "value": "on"
+  },
+  "heating_mode": {
+   "value": "eco_plus"
+  },
+  "pcc8f": {
+   "value": 70
+  },
+  "pcd8f": {
+   "value": 10
+  }
+ },
+ "ebusd/energymgr/inst_misc2": {
+  "dhw_rating": {
+   "value": 4
+  },
+  "floor_dry": {
+   "value": 0
+  },
+  "opentherm": {
+   "value": 0
+  },
+  "p7c2b": {
+   "value": 55.0
+  },
+  "pc846": {
+   "value": 0
+  },
+  "solar_integration": {
+   "value": 0
+  }
+ },
+ "ebusd/energymgr/inst_offsets": {
+  "cool_lwt_offset": {
+   "value": 0.0
+  },
+  "heat_lwt_offset": {
+   "value": 1.0
+  },
+  "pv_dhw_offset": {
+   "value": 0.0
+  }
+ },
+ "ebusd/energymgr/inst_pressure": {
+  "fill": {
+   "value": 1.2
+  },
+  "min": {
+   "value": 0.4
+  },
+  "warning": {
+   "value": 0.6
+  }
+ },
+ "ebusd/energymgr/inst_pump": {
+  "aux_p2": {
+   "value": "buffer_circulator"
+  },
+  "operation": {
+   "value": "modulating"
+  },
+  "pc58f": {
+   "value": 1
+  },
+  "pd527": {
+   "value": 30
+  },
+  "pd627": {
+   "value": 90
+  },
+  "pd727": {
+   "value": 3
+  }
+ },
+ "ebusd/energymgr/inst_unit": {
+  "aux1_in_function": {
+   "value": "none"
+  },
+  "aux2_in_function": {
+   "value": "none"
+  },
+  "flow_sensor_select": {
+   "value": 1
+  },
+  "heater_block_type": {
+   "value": "none"
+  },
+  "humidity_zone": {
+   "value": 0
+  },
+  "indoor_unit_type": {
+   "value": 2
+  },
+  "outdoor_unit_type": {
+   "value": 1
+  },
+  "tank_control": {
+   "value": 1
   }
  },
  "ebusd/energymgr/probe_6213": {
@@ -262,6 +490,11 @@
    "value": 1
   }
  },
+ "ebusd/energymgr/quiet_mode_notify": {
+  "value": {
+   "value": "on"
+  }
+ },
  "ebusd/energymgr/quiet_start": {
   "minute": {
    "value": 0
@@ -282,6 +515,26 @@
   },
   "cool_valve": {
    "value": "heat"
+  }
+ },
+ "ebusd/energymgr/sensys_inputs": {
+  "aux1_in_onoff": {
+   "value": "off"
+  },
+  "aux2_in_onoff": {
+   "value": "on"
+  },
+  "hv1_onoff": {
+   "value": "off"
+  },
+  "hv2_onoff": {
+   "value": "off"
+  },
+  "ta1_onoff": {
+   "value": "on"
+  },
+  "ta2_onoff": {
+   "value": "off"
   }
  },
  "ebusd/energymgr/sensys_outputs": {
@@ -358,6 +611,58 @@
   },
   "list": {
    "value": 21
+  }
+ },
+ "ebusd/heatpump/error_hist_1": {
+  "code16": {
+   "value": "931"
+  },
+  "code8": {
+   "value": null
+  },
+  "day": {
+   "value": 18
+  },
+  "hour": {
+   "value": 2
+  },
+  "list": {
+   "value": 21
+  },
+  "minute": {
+   "value": 57
+  },
+  "month": {
+   "value": 11
+  },
+  "year": {
+   "value": 26
+  }
+ },
+ "ebusd/heatpump/error_hist_2": {
+  "code16": {
+   "value": "9E4"
+  },
+  "code8": {
+   "value": null
+  },
+  "day": {
+   "value": null
+  },
+  "hour": {
+   "value": null
+  },
+  "list": {
+   "value": 21
+  },
+  "minute": {
+   "value": null
+  },
+  "month": {
+   "value": null
+  },
+  "year": {
+   "value": null
   }
  },
  "ebusd/heatpump/fan_speeds": {
@@ -478,6 +783,20 @@
    "value": 30.6
   }
  },
+ "ebusd/heatpump/inst_tdm": {
+  "flow_sensor_type": {
+   "value": 0
+  },
+  "hp_heater_config": {
+   "value": "off"
+  },
+  "pump_max_pwm": {
+   "value": 100
+  },
+  "pump_min_pwm": {
+   "value": 40
+  }
+ },
  "ebusd/heatpump/refrigerant_pressures": {
   "evaporator": {
    "value": 7.0
@@ -555,12 +874,26 @@
   "src": "13",
   "pb": "2020"
  },
+ "nimbus_bn/1023": {
+  "pb": "2020",
+  "raw": 0,
+  "src": "13",
+  "ts": "2026-12-18 14:36:45",
+  "v": "(localized)"
+ },
  "nimbus_bn/2071": {
   "v": "(localized)",
   "beigas": null,
   "raw": "00000000000000",
   "ts": "2026-12-18 10:10:44",
   "src": "10"
+ },
+ "nimbus_bn/602b": {
+  "pb": "2020",
+  "raw": 960,
+  "src": "13",
+  "ts": "2026-12-18 14:45:32",
+  "v": 16.0
  },
  "nimbus_bn/6071": {
   "v": 36.0,
@@ -765,6 +1098,13 @@
   "src": "13",
   "pb": "200f"
  },
+ "nimbus_bn/712b": {
+  "pb": "2020",
+  "raw": 28860,
+  "src": "13",
+  "ts": "2026-12-18 15:01:52",
+  "v": 481.0
+ },
  "nimbus_bn/7971": {
   "v": 20.0,
   "raw": 200,
@@ -911,6 +1251,13 @@
   "ts": "2026-12-18 10:24:36",
   "src": "10"
  },
+ "nimbus_bn/d12c": {
+  "pb": "2020",
+  "raw": 1,
+  "src": "13",
+  "ts": "2026-12-18 14:32:58",
+  "v": "(localized)"
+ },
  "nimbus_bn/d746": {
   "v": "(localized)",
   "raw": 1,
@@ -940,6 +1287,78 @@
   "hi": 0,
   "boost": false,
   "ts": "2026-12-18 10:00:46"
+ },
+ "nimbus_bn/sched_01": {
+  "diena": 5,
+  "nedela": {
+   "0": "111111111111111111111111111111111111111111111111",
+   "1": "111111111111111111111111111111111111111111111111",
+   "2": "111111111111111111111111111111111111111111111111",
+   "3": "111111111111111111111111111111111111111111111111",
+   "4": "111111111111111111111111111111111111111111111111",
+   "5": "111111111111111111111111111111111111111111111111",
+   "6": "111111111111111111111111111111111111111111111111"
+  },
+  "nedela_teksts": {
+   "0": "00:00-24:00",
+   "1": "00:00-24:00",
+   "2": "00:00-24:00",
+   "3": "00:00-24:00",
+   "4": "00:00-24:00",
+   "5": "00:00-24:00",
+   "6": "00:00-24:00"
+  },
+  "sodien_komforts": "00:00-24:00",
+  "ts": "2026-12-18 15:01:18",
+  "v": "(localized)"
+ },
+ "nimbus_bn/sched_07": {
+  "diena": 5,
+  "nedela": {
+   "0": "000000000000000000000000001111111111111100000000",
+   "1": "000000000000000000000000001111111111111100000000",
+   "2": "000000000000000000000000001111111111111100000000",
+   "3": "000000000000000000000000001111111111111100000000",
+   "4": "000000000000000000000000001111111111111100000000",
+   "5": "000000000000000000000000001111111111111100000000",
+   "6": "000000000000000000000000001111111111111100000000"
+  },
+  "nedela_teksts": {
+   "0": "13:00-20:00",
+   "1": "13:00-20:00",
+   "2": "13:00-20:00",
+   "3": "13:00-20:00",
+   "4": "13:00-20:00",
+   "5": "13:00-20:00",
+   "6": "13:00-20:00"
+  },
+  "sodien_komforts": "13:00-20:00",
+  "ts": "2026-12-18 15:01:18",
+  "v": "(localized)"
+ },
+ "nimbus_bn/sched_0f": {
+  "diena": 5,
+  "nedela": {
+   "0": "000000000000111111111111111111111111111111110000",
+   "1": "000000000000111111111111111111111111111111110000",
+   "2": "000000000000111111111111111111111111111111110000",
+   "3": "000000000000111111111111111111111111111111110000",
+   "4": "000000000000111111111111111111111111111111110000",
+   "5": "000000000000111111111111111111111111111111110000",
+   "6": "000000000000111111111111111111111111111111110000"
+  },
+  "nedela_teksts": {
+   "0": "06:00-22:00",
+   "1": "06:00-22:00",
+   "2": "06:00-22:00",
+   "3": "06:00-22:00",
+   "4": "06:00-22:00",
+   "5": "06:00-22:00",
+   "6": "06:00-22:00"
+  },
+  "sodien_komforts": "06:00-22:00",
+  "ts": "2026-12-18 15:01:18",
+  "v": "(localized)"
  },
  "nimbus_bn/status": "online"
 }

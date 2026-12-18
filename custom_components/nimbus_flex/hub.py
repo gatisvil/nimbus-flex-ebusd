@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections import deque
 from collections.abc import Callable
 import json
@@ -12,10 +13,10 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components import mqtt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_call_later
 
+from . import const
 from .catalog import CONTROLS, ITEMS, Control, Item
-from .const import DOMAIN, WRITE_MAX_PER_HOUR, WRITE_MIN_INTERVAL, WRITE_RETRY_DELAY
+from .const import DOMAIN, WRITE_MAX_PER_HOUR, WRITE_MIN_INTERVAL
 
 if TYPE_CHECKING:
     from .entity import NimbusEntity
@@ -46,8 +47,8 @@ class NimbusHub:
         self.writes = writes
         self.controls: list[Control] = []
         self._write_log: dict[str, deque[float]] = {}
-        # result topic -> (write topic, payload, attempt)
-        self._pending: dict[str, tuple[str, str, int]] = {}
+        self._write_lock = asyncio.Lock()
+        self._last_publish = -1e9
         self.entities: dict[str, NimbusEntity] = {}
         self.adders: dict[str, Callable[[list[Any]], None]] = {}
         self.factories: dict[str, Callable[[NimbusHub, Item], NimbusEntity]] = {}
@@ -122,29 +123,20 @@ class NimbusHub:
         log.append(now)
         await self._publish(control.write, payload, 1)
 
+    async def async_resend(self, control: Control, payload: str) -> None:
+        """The single resend of a write the energy manager did not confirm."""
+        self._write_log.setdefault(control.write, deque()).append(time.monotonic())
+        await self._publish(control.write, payload, 2)
+
     async def _publish(self, write: str, payload: str, attempt: int) -> None:
-        topic = f"{self.ebusd_prefix}/{write}"
-        self._pending[topic] = (write, payload, attempt)
-        _LOGGER.info("Writing %s = %s (attempt %s)", write, payload, attempt)
-        await mqtt.async_publish(self.hass, f"{topic}/set", payload, qos=0, retain=False)
-
-    @callback
-    def _check_write_result(self, topic: str, raw: Any) -> None:
-        """ebusd answers a write on the topic without /set; retry once on ERR."""
-        write, payload, attempt = self._pending.pop(topic)
-        text = raw.decode(errors="replace") if isinstance(raw, bytes) else str(raw)
-        if "ERR" not in text:
-            return
-        if attempt >= 2:
-            _LOGGER.warning("ebusd refused %s = %s: %s", write, payload, text.strip())
-            return
-        _LOGGER.info("ebusd answered %s for %s, retrying once", text.strip(), write)
-
-        @callback
-        def _retry(_now: Any) -> None:
-            self.hass.async_create_task(self._publish(write, payload, attempt + 1))
-
-        async_call_later(self.hass, WRITE_RETRY_DELAY, _retry)
+        topic = f"{self.ebusd_prefix}/{write}/set"
+        async with self._write_lock:
+            wait = const.WRITE_GAP - (time.monotonic() - self._last_publish)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            _LOGGER.info("Writing %s = %s (attempt %s)", write, payload, attempt)
+            await mqtt.async_publish(self.hass, topic, payload, qos=0, retain=False)
+            self._last_publish = time.monotonic()
 
     async def async_start(self) -> None:
         """Subscribe to the topics."""
@@ -185,8 +177,6 @@ class NimbusHub:
 
     @callback
     def _on_message(self, msg: mqtt.ReceiveMessage) -> None:
-        if msg.topic in self._pending:
-            self._check_write_result(msg.topic, msg.payload)
         routes = self._routes.get(msg.topic)
         if not routes:
             return

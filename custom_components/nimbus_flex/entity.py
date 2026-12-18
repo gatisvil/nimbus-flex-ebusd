@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
-from homeassistant.core import callback
+from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityCategory
+from homeassistant.helpers.event import async_call_later, async_track_time_change
+from homeassistant.util import dt as dt_util
 
 from .catalog import (
     ACTIVE_ERRORS,
@@ -17,11 +20,16 @@ from .catalog import (
     HOLIDAY,
     HP_STATE,
     QUIET_ACTIVE,
+    SCHEDULE,
     VERSION,
     Control,
     Item,
 )
+from . import const
 from .const import DOMAIN, MANUFACTURER
+
+_LOGGER = logging.getLogger(__name__)
+_NOTHING = object()
 
 
 def _ebusd_value(payload: dict[str, Any], field: str) -> Any:
@@ -94,6 +102,17 @@ def parse(item: Item, kind: str, field: str, payload: dict[str, Any]) -> tuple[A
         except ValueError:
             return None, attrs
 
+    if item.kind == SCHEDULE:
+        # decoder copy of a weekly program (2051): day "0" = Sunday, 48 half-hour bits, 1 = comfort
+        week = get(field)
+        if not isinstance(week, dict):
+            return None, attrs
+        now = dt_util.now()
+        bits = week.get(str(now.isoweekday() % 7))
+        if not isinstance(bits, str) or len(bits) < 48:
+            return None, attrs
+        return ("comfort" if bits[now.hour * 2 + now.minute // 30] == "1" else "eco"), attrs
+
     if item.kind == QUIET_ACTIVE:
         lo = _num(get(field))
         if lo is None:
@@ -102,6 +121,8 @@ def parse(item: Item, kind: str, field: str, payload: dict[str, Any]) -> tuple[A
         return bool(int(lo) & 0x02), attrs
 
     value = get(field)
+    if value is None and item.null_as is not None:
+        return item.null_as, attrs
     if item.platform == "binary_sensor":
         if value is None:
             return None, attrs
@@ -156,6 +177,20 @@ class NimbusEntity(Entity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         return self._attrs or None
 
+    async def async_added_to_hass(self) -> None:
+        if self.item.kind == SCHEDULE:
+            # the level changes on the half hour without a new MQTT message
+            self.async_on_remove(
+                async_track_time_change(self.hass, self._async_refresh, minute=(0, 30), second=1)
+            )
+
+    @callback
+    def _async_refresh(self, _now: Any) -> None:
+        for idx, (kind, sub, _field) in enumerate(self.item.sources):
+            payload = self.hub.last_payloads.get(self.hub.topic(kind, sub))
+            if payload is not None:
+                self.handle_payload(idx, payload)
+
     @callback
     def handle_payload(self, idx: int, payload: dict[str, Any]) -> None:
         kind, _sub, field = self.item.sources[idx]
@@ -167,11 +202,15 @@ class NimbusEntity(Entity):
         if value is None and len(self.item.sources) > 1 and self._value is not None:
             # a second source without a usable value must not blank a good one
             return
-        self._value = value
+        self._value = self._incoming(value)
         self._attrs = attrs
         self._update_native()
         if self.hass is not None and self.platform is not None:
             self.async_write_ha_state()
+
+    def _incoming(self, value: Any) -> Any:
+        """Hook for control entities: the value to show for a newly reported one."""
+        return value
 
     def _update_native(self) -> None:
         raise NotImplementedError
@@ -208,9 +247,88 @@ class NimbusControlEntity(NimbusEntity):
     def _update_native(self) -> None:
         """Platforms read self._value directly."""
 
+    # A write shows the requested value at once. It is confirmed when the energy manager
+    # reports that value; otherwise it is resent once, and if still not confirmed the
+    # entity goes back to the reported value. ebusd itself gives no usable answer: it
+    # echoes the requested value even when the write failed on the bus.
+
+    def _init_confirm(self) -> None:
+        self._real: Any = None
+        self._expect: Any = _NOTHING
+        self._payload: str | None = None
+        self._attempt = 0
+        self._cancel_timer: CALLBACK_TYPE | None = None
+
+    def _incoming(self, value: Any) -> Any:
+        if not hasattr(self, "_expect"):
+            self._init_confirm()
+        self._real = value
+        if self._expect is _NOTHING:
+            return value
+        if _same(value, self._expect):
+            _LOGGER.debug("%s confirmed: %s", self.control.write, value)
+            self._clear_pending()
+            return value
+        return self._expect  # an older value; keep showing the requested one for now
+
+    def _clear_pending(self) -> None:
+        self._expect = _NOTHING
+        self._payload = None
+        self._attempt = 0
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None
+
+    @callback
+    def clear_value(self) -> None:
+        """Forget the shown value (used after ending holiday)."""
+        self._value = None
+        self._update_native()
+        self.async_write_ha_state()
+
+    async def async_will_remove_from_hass(self) -> None:
+        if hasattr(self, "_expect"):
+            self._clear_pending()
+
     async def _write(self, payload: str, optimistic: Any = None) -> None:
+        if not hasattr(self, "_expect"):
+            self._init_confirm()
         await self.hub.async_write(self.control, payload)
-        if optimistic is not None:
-            self._value = optimistic
-            self._update_native()
-            self.async_write_ha_state()
+        self._clear_pending()
+        if optimistic is None:
+            return
+        if self.control.confirm and self.control.state is not None and self.control.state.sources:
+            self._expect = optimistic
+            self._payload = payload
+            self._attempt = 1
+            self._cancel_timer = async_call_later(self.hass, const.WRITE_CONFIRM_TIMEOUT, self._on_timeout)
+        self._value = optimistic
+        self._update_native()
+        self.async_write_ha_state()
+
+    @callback
+    def _on_timeout(self, _now: Any) -> None:
+        self._cancel_timer = None
+        if self._expect is _NOTHING or self._payload is None:
+            return
+        if self._attempt == 1:
+            _LOGGER.info("%s = %s not confirmed, sending once more", self.control.write, self._payload)
+            self._attempt = 2
+            self.hass.async_create_task(self.hub.async_resend(self.control, self._payload))
+            self._cancel_timer = async_call_later(self.hass, const.WRITE_CONFIRM_TIMEOUT, self._on_timeout)
+            return
+        _LOGGER.warning(
+            "%s = %s was not confirmed by the energy manager; showing the reported value again",
+            self.control.write,
+            self._payload,
+        )
+        self._clear_pending()
+        self._value = self._real
+        self._update_native()
+        self.async_write_ha_state()
+
+
+def _same(reported: Any, requested: Any) -> bool:
+    if isinstance(reported, (int, float)) and isinstance(requested, (int, float)):
+        return abs(float(reported) - float(requested)) < 0.01
+    return reported == requested

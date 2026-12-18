@@ -36,7 +36,11 @@ async def writes_entry(hass: HomeAssistant, mqtt_mock, snapshot):
     fire_snapshot(hass, snapshot)
     await hass.async_block_till_done()
     mqtt_mock.async_publish.reset_mock()
-    return entry
+    with patch("custom_components.nimbus_flex.const.WRITE_GAP", 0):
+        yield entry
+    # cancels pending write confirmations
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
 
 
 def _eid(hass: HomeAssistant, entry, platform: str, key: str) -> str:
@@ -78,7 +82,10 @@ async def test_number_write(hass: HomeAssistant, writes_entry, mqtt_mock) -> Non
 async def test_rate_limits(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
     eid = _eid(hass, writes_entry, "number", "set_dhw_comfort_temp")
     clock = [1000.0]
-    with patch("custom_components.nimbus_flex.hub.time.monotonic", side_effect=lambda: clock[0]):
+    with (
+        patch("custom_components.nimbus_flex.hub.time.monotonic", side_effect=lambda: clock[0]),
+        patch("custom_components.nimbus_flex.const.WRITE_CONFIRM_TIMEOUT", 10**6),
+    ):
         await hass.services.async_call("number", "set_value", {"entity_id": eid, "value": 55}, blocking=True)
         with pytest.raises(HomeAssistantError, match="before writing"):
             await hass.services.async_call("number", "set_value", {"entity_id": eid, "value": 56}, blocking=True)
@@ -143,19 +150,57 @@ async def test_holiday(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
     ]
 
 
-async def test_retry_once_on_err(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
+async def test_write_confirmed(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
+    """The energy manager reports the new value: no resend."""
+    sw = _eid(hass, writes_entry, "switch", "set_dhw_boost")
+    assert hass.states.get(sw).state == "off"
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    # ebusd's echo on the write topic is not a confirmation and changes nothing
+    async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_boost_set", json.dumps({"value": {"value": "on"}}))
+    # an older report before the energy manager applied it keeps the requested state shown
+    async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_boost_notify", json.dumps({"value": {"value": "off"}}))
+    await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "on"
+    async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_boost_notify", json.dumps({"value": {"value": "on"}}))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=120))
+    await hass.async_block_till_done()
+    assert _published(mqtt_mock) == [("ebusd/energymgr/dhw_boost_set/set", "on")]
+    assert hass.states.get(sw).state == "on"
+
+
+async def test_write_resent_once_then_reverted(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
+    """ebusd lost arbitration (no report from the energy manager): resend once, then show the real value."""
     sw = _eid(hass, writes_entry, "switch", "set_dhw_boost")
     await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
-    async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_boost_set", "ERR: arbitration lost")
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=4))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
     await hass.async_block_till_done()
-    async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_boost_set", "ERR: arbitration lost")
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=10))
+    assert hass.states.get(sw).state == "on"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=62))
     await hass.async_block_till_done()
     assert _published(mqtt_mock) == [("ebusd/energymgr/dhw_boost_set/set", "on")] * 2
     assert mqtt_mock.async_publish.call_args_list[0] == call(
         "ebusd/energymgr/dhw_boost_set/set", "on", 0, False
     )
+    assert hass.states.get(sw).state == "off"
+
+
+async def test_writes_spaced(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
+    """Two writes right after each other are spaced by WRITE_GAP."""
+    sleeps: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        sleeps.append(delay)
+
+    with (
+        patch("custom_components.nimbus_flex.const.WRITE_GAP", 1.5),
+        patch("custom_components.nimbus_flex.hub.asyncio.sleep", side_effect=fake_sleep),
+    ):
+        a = _eid(hass, writes_entry, "number", "set_dhw_comfort_temp")
+        b = _eid(hass, writes_entry, "number", "set_dhw_reduced_temp")
+        await hass.services.async_call("number", "set_value", {"entity_id": a, "value": 55}, blocking=True)
+        await hass.services.async_call("number", "set_value", {"entity_id": b, "value": 45}, blocking=True)
+    assert len(sleeps) == 1 and 0 < sleeps[0] <= 1.5
+    assert len(_published(mqtt_mock)) == 2
 
 
 async def test_controls_unavailable_without_ebusd(hass: HomeAssistant, writes_entry) -> None:
