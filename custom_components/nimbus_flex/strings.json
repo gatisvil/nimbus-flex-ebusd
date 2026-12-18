@@ -7,12 +7,14 @@
         "data": {
           "ebusd_prefix": "ebusd MQTT topic prefix",
           "decoder_prefix": "BridgeNet decoder topic prefix",
-          "zones": "Number of heating zones"
+          "zones": "Number of heating zones",
+          "enable_writes": "Enable writes"
         },
         "data_description": {
           "ebusd_prefix": "The --mqtttopic prefix of ebusd, usually ebusd.",
           "decoder_prefix": "Topic prefix of decoder/bn.py, usually nimbus_bn.",
-          "zones": "Zone entities are created only for zones up to this number."
+          "zones": "Zone entities are created only for zones up to this number.",
+          "enable_writes": "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). Off by default. Each setting can be written at most 12 times per hour."
         }
       }
     },
@@ -31,12 +33,14 @@
         "data": {
           "ebusd_prefix": "ebusd MQTT topic prefix",
           "decoder_prefix": "BridgeNet decoder topic prefix",
-          "zones": "Number of heating zones"
+          "zones": "Number of heating zones",
+          "enable_writes": "Enable writes"
         },
         "data_description": {
           "ebusd_prefix": "The --mqtttopic prefix of ebusd, usually ebusd.",
           "decoder_prefix": "Topic prefix of decoder/bn.py, usually nimbus_bn.",
-          "zones": "Zone entities are created only for zones up to this number."
+          "zones": "Zone entities are created only for zones up to this number.",
+          "enable_writes": "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). Off by default. Each setting can be written at most 12 times per hour."
         }
       }
     },
@@ -45,6 +49,124 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "hp_main_pump": {
+        "name": "Main pump"
+      },
+      "hp_ext_pump": {
+        "name": "External pump"
+      },
+      "flow_switch": {
+        "name": "Flow switch"
+      },
+      "shutoff_protection": {
+        "name": "Shut-off protection"
+      },
+      "hp_anode": {
+        "name": "Anode fault"
+      },
+      "backup_heater1": {
+        "name": "Backup heater 1"
+      },
+      "tank_heater": {
+        "name": "DHW tank heater"
+      },
+      "main_pump": {
+        "name": "Primary pump"
+      },
+      "pump2": {
+        "name": "Secondary pump"
+      },
+      "heating_active": {
+        "name": "Heating"
+      },
+      "dhw_active": {
+        "name": "Domestic hot water"
+      },
+      "cooling_active": {
+        "name": "Cooling"
+      },
+      "quiet_mode_enabled": {
+        "name": "Quiet mode enabled"
+      },
+      "quiet_mode_active": {
+        "name": "Quiet mode active"
+      },
+      "holiday": {
+        "name": "Holiday mode"
+      },
+      "dhw_boost": {
+        "name": "DHW boost"
+      },
+      "thermal_cleanse": {
+        "name": "Thermal cleanse function"
+      },
+      "gateway_internet_time": {
+        "name": "Internet time"
+      },
+      "z1_heat_request": {
+        "name": "Zone 1 heat request"
+      },
+      "z1_auto_winter": {
+        "name": "Zone 1 automatic winter mode"
+      },
+      "z2_heat_request": {
+        "name": "Zone 2 heat request"
+      },
+      "z2_auto_winter": {
+        "name": "Zone 2 automatic winter mode"
+      },
+      "z3_heat_request": {
+        "name": "Zone 3 heat request"
+      },
+      "z3_auto_winter": {
+        "name": "Zone 3 automatic winter mode"
+      }
+    },
+    "button": {
+      "end_holiday": {
+        "name": "End holiday"
+      }
+    },
+    "datetime": {
+      "set_holiday_until": {
+        "name": "Holiday until"
+      }
+    },
+    "number": {
+      "set_dhw_comfort_temp": {
+        "name": "DHW comfort temperature setting"
+      },
+      "set_dhw_reduced_temp": {
+        "name": "DHW reduced temperature setting"
+      },
+      "set_buffer_comfort": {
+        "name": "Buffer comfort setpoint setting"
+      },
+      "set_buffer_eco": {
+        "name": "Buffer eco setpoint setting"
+      },
+      "set_z1_curve_offset": {
+        "name": "Zone 1 heating curve offset setting"
+      }
+    },
+    "select": {
+      "set_dhw_comfort_function": {
+        "name": "DHW comfort function setting",
+        "state": {
+          "off": "Off",
+          "by_program": "By time program",
+          "always": "Always on"
+        }
+      },
+      "set_z1_mode": {
+        "name": "Zone 1 mode setting",
+        "state": {
+          "heat": "Heating",
+          "auto": "Auto (time program)"
+        }
+      }
+    },
     "sensor": {
       "flow_temp": {
         "name": "Flow temperature"
@@ -503,79 +625,41 @@
         "name": "Zone frost protection temperature"
       }
     },
-    "binary_sensor": {
-      "hp_main_pump": {
-        "name": "Main pump"
+    "switch": {
+      "set_dhw_boost": {
+        "name": "DHW boost setting"
       },
-      "hp_ext_pump": {
-        "name": "External pump"
-      },
-      "flow_switch": {
-        "name": "Flow switch"
-      },
-      "shutoff_protection": {
-        "name": "Shut-off protection"
-      },
-      "hp_anode": {
-        "name": "Anode fault"
-      },
-      "backup_heater1": {
-        "name": "Backup heater 1"
-      },
-      "tank_heater": {
-        "name": "DHW tank heater"
-      },
-      "main_pump": {
-        "name": "Primary pump"
-      },
-      "pump2": {
-        "name": "Secondary pump"
-      },
-      "heating_active": {
-        "name": "Heating"
-      },
-      "dhw_active": {
-        "name": "Domestic hot water"
-      },
-      "cooling_active": {
-        "name": "Cooling"
-      },
-      "quiet_mode_enabled": {
-        "name": "Quiet mode enabled"
-      },
-      "quiet_mode_active": {
-        "name": "Quiet mode active"
-      },
-      "holiday": {
-        "name": "Holiday mode"
-      },
-      "dhw_boost": {
-        "name": "DHW boost"
-      },
-      "thermal_cleanse": {
-        "name": "Thermal cleanse function"
-      },
-      "gateway_internet_time": {
-        "name": "Internet time"
-      },
-      "z1_heat_request": {
-        "name": "Zone 1 heat request"
-      },
-      "z1_auto_winter": {
-        "name": "Zone 1 automatic winter mode"
-      },
-      "z2_heat_request": {
-        "name": "Zone 2 heat request"
-      },
-      "z2_auto_winter": {
-        "name": "Zone 2 automatic winter mode"
-      },
-      "z3_heat_request": {
-        "name": "Zone 3 heat request"
-      },
-      "z3_auto_winter": {
-        "name": "Zone 3 automatic winter mode"
+      "set_quiet_mode": {
+        "name": "Quiet mode setting"
       }
+    },
+    "time": {
+      "set_quiet_start": {
+        "name": "Quiet mode start setting"
+      },
+      "set_quiet_end": {
+        "name": "Quiet mode end setting"
+      },
+      "set_thermal_cleanse_start": {
+        "name": "Thermal cleanse start setting"
+      }
+    }
+  },
+  "exceptions": {
+    "writes_disabled": {
+      "message": "Writes are disabled in the integration options."
+    },
+    "write_too_soon": {
+      "message": "Wait {seconds} s before writing this setting again."
+    },
+    "write_limit": {
+      "message": "This setting was written {count} times in the last hour. Writes are paused to protect the heat pump memory."
+    },
+    "out_of_range": {
+      "message": "Value must be between {min} and {max}."
+    },
+    "holiday_past": {
+      "message": "The holiday end must be at least 10 minutes in the future."
     }
   }
 }
