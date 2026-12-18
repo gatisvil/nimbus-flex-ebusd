@@ -81,7 +81,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `0c45` | Flow switch | 13.9.2 / 13.9.4 / 13.9.5 |  | 0=open;1=closed | read-only |
 | `1045` | Inverter shut off protection | 13.9.2 / 13.9.4 / 13.9.5 |  |  | read-only |
 | `1c45` | Electric heater 1 | 13.10.3 |  |  |  |
-| `c446` | HP set compressor modulation | 13.10.2 | % |  | read-only |
+| `c446` | HP set compressor modulation (frequency cap); 100 here, also in quiet mode; do not poll (see protocol-notes) | 13.10.2 | % |  | read-only |
 | `ca46` | Heat pump mode (Sensys 13.9.0) | 13.9.0 |  | 0=OFF;1=Standby;2=Cooling;3=Heating;4=Booster heating;5=Booster cooling;6=Rating heating;7=Rating cooling;8=F… | read-only |
 | `cb46` | HP actual compressor frequency | 13.10.1 | Hz |  | read-only |
 | `6947` | Inverter capacity | 13.10.0 | kW |  | read-only |
