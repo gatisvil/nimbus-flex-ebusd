@@ -18,6 +18,7 @@ from .catalog import (
     HP_STATE,
     QUIET_ACTIVE,
     VERSION,
+    Control,
     Item,
 )
 from .const import DOMAIN, MANUFACTURER
@@ -178,4 +179,38 @@ class NimbusEntity(Entity):
     @callback
     def async_availability_changed(self) -> None:
         if self.hass is not None and self.platform is not None:
+            self.async_write_ha_state()
+
+
+class NimbusControlEntity(NimbusEntity):
+    """Writable entity: reads its state like a sensor, writes through the hub."""
+
+    def __init__(self, hub: Any, control: Control) -> None:
+        super().__init__(hub, control.state or Item(f"{control.key}_state", control.name, ()))
+        self.control = control
+        self._attr_translation_key = control.key
+        self._attr_unique_id = f"{hub.entry_id}_{control.key}"
+        self._attr_entity_registry_enabled_default = True
+        self._attr_entity_category = None
+        self._attr_icon = control.icon
+        dev = DEVICES[control.device]
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{hub.entry_id}_{control.device}")},
+            name=dev["name"],
+            manufacturer=MANUFACTURER,
+            model=dev["model"],
+        )
+
+    @property
+    def available(self) -> bool:
+        return self.hub.available.get("e", True) and self.hub.is_available(self.item)
+
+    def _update_native(self) -> None:
+        """Platforms read self._value directly."""
+
+    async def _write(self, payload: str, optimistic: Any = None) -> None:
+        await self.hub.async_write(self.control, payload)
+        if optimistic is not None:
+            self._value = optimistic
+            self._update_native()
             self.async_write_ha_state()

@@ -38,6 +38,11 @@ CONFIG_FIELDS = {
     "ebusd_prefix": ("ebusd MQTT topic prefix", "The --mqtttopic prefix of ebusd, usually ebusd."),
     "decoder_prefix": ("BridgeNet decoder topic prefix", "Topic prefix of decoder/bn.py, usually nimbus_bn."),
     "zones": ("Number of heating zones", "Zone entities are created only for zones up to this number."),
+    "enable_writes": (
+        "Enable writes",
+        "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). "
+        "Off by default. Each setting can be written at most 12 times per hour.",
+    ),
 }
 
 
@@ -66,7 +71,17 @@ strings = {
         "step": {"init": form("Nimbus Flex options", "Changes reload the integration.")},
         "error": {"invalid_prefix": "Use letters, digits, _, - and / only."},
     },
-    "entity": {"sensor": {}, "binary_sensor": {}},
+    "entity": {p: {} for p in ("binary_sensor", "button", "datetime", "number", "select", "sensor", "switch", "time")},
+    "exceptions": {
+        "writes_disabled": {"message": "Writes are disabled in the integration options."},
+        "write_too_soon": {"message": "Wait {seconds} s before writing this setting again."},
+        "write_limit": {
+            "message": "This setting was written {count} times in the last hour. "
+            "Writes are paused to protect the heat pump memory."
+        },
+        "out_of_range": {"message": "Value must be between {min} and {max}."},
+        "holiday_past": {"message": "The holiday end must be at least 10 minutes in the future."},
+    },
 }
 
 for item in catalog.ITEMS:
@@ -75,6 +90,12 @@ for item in catalog.ITEMS:
     if item.platform == "sensor" and opts:
         entry["state"] = {o: label(o) for o in opts}
     strings["entity"][item.platform][item.key] = entry
+
+for control in catalog.CONTROLS:
+    entry = {"name": control.name}
+    if control.platform == "select" and control.options:
+        entry["state"] = {o: label(o) for o in control.options}
+    strings["entity"][control.platform][control.key] = entry
 
 text = json.dumps(strings, indent=2, ensure_ascii=False) + "\n"
 (COMP / "strings.json").write_text(text, encoding="utf-8")

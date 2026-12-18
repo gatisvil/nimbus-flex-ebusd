@@ -13,6 +13,7 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_DECODER_PREFIX,
     CONF_EBUSD_PREFIX,
+    CONF_WRITES,
     CONF_ZONES,
     DEFAULT_DECODER_PREFIX,
     DEFAULT_EBUSD_PREFIX,
@@ -33,6 +34,7 @@ def _schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Required(CONF_ZONES, default=defaults.get(CONF_ZONES, DEFAULT_ZONES)): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=3, step=1, mode=selector.NumberSelectorMode.BOX)
             ),
+            vol.Required(CONF_WRITES, default=defaults.get(CONF_WRITES, False)): bool,
         }
     )
 

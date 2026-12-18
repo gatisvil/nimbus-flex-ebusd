@@ -100,3 +100,6 @@ r9,heatpump,error_hist_8,HP error history entry 8 (2002 04 08),,1e,2002,040800,c
 r9,heatpump,error_hist_9,HP error history entry 9 (2002 04 09),,1e,2002,040900,code8,s,UCH,165=924;158=923;116=970;142=2P7;143=938,,,,s,IGN:1,,,,code16,s,UIN,0=none;2049=926;2076=2P3;2027=9E4;2056=931;2055=910,,,year,s,UCH,,,,month,s,UCH,,,,day,s,UCH,,,,hour,s,UCH,,,,minute,s,UCH,,,,,s,IGN:1,,,,list,s,UCH,,,
 # --- Added 20.11.2026: thermal cleanse start time write (7e2b, [min][hour], like Sensys 10fe2020 04 7e2b 00 0e). Hour 0-23, minute 0/15/30/45. Read = BridgeNet decoder. ---
 w,energymgr,cleanse_start_set,DHW thermal cleanse start time 7e2b (Sensys 1.9.7),,fe,2020,7e2b,minute,m,UCH,,,,hour,m,UCH,,,
+# --- Added 09.12.2026: quiet mode window writes (Sensys 1.12.3 / 1.12.4), direct to EM 18, [min][hour], minutes in 15 min steps. Tested 09.12.2026 from 31. ---
+w,energymgr,quiet_start_set,Quiet mode start time 692b (Sensys 1.12.3),,18,2020,692b,minute,m,UCH,,,,hour,m,UCH,,,
+w,energymgr,quiet_end_set,Quiet mode end time 6a2b (Sensys 1.12.4),,18,2020,6a2b,minute,m,UCH,,,,hour,m,UCH,,,
