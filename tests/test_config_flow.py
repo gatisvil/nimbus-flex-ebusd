@@ -22,6 +22,7 @@ async def test_user_flow(hass: HomeAssistant, mqtt_mock) -> None:
         "decoder_prefix": "nimbus_bn",
         "zones": 2,
         "enable_writes": False,
+        "clock_sync": False,
     }
     assert result["result"].unique_id == "ebusd"
 

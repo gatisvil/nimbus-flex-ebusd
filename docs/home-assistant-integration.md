@@ -132,8 +132,45 @@ controls for them.
 Because the controls are ordinary entities, users without admin rights can use them;
 the `nimbus_ebus_write` event bridge is not needed for them.
 
-Not yet in the integration: weekly schedules (`2051`) and the Sensys clock sync
-(`2070`). Keep the scripts and the automation from `homeassistant/` for those.
+### Weekly programs
+
+The action **`nimbus_flex.sync_schedule`** sends the comfort periods of a Home
+Assistant [schedule helper](https://www.home-assistant.io/integrations/schedule/) to a
+Nimbus weekly program (`2051`): `buffer`, `dhw` or `zone_1`. It compares the helper
+with the program the decoder last read from Sensys and writes only the half-days that
+differ, 3 s apart. It refuses to send when the current program is not known yet, or
+when a day has more than 4 comfort blocks (the Sensys limit). Times are rounded to
+30 minutes. With `dry_run: true` it only returns what it would send.
+
+```yaml
+action: nimbus_flex.sync_schedule
+data:
+  program: dhw
+  schedule_entity: schedule.nimbus_ku_grafiks
+  dry_run: true
+response_variable: result   # differs, payloads, rounded, too_many_blocks, week, sent
+```
+
+The *schedule now* sensors show the program as Sensys has it (attribute `week`: day
+`0` = Sunday, 48 half-hours, `1` = comfort), so a changed program shows up there once
+the decoder has seen it. The half-day writes share one rate limit of 42 per hour
+(three full weeks). This replaces the `nimbus_*_grafiks_salidzinat` / `_sutit` scripts
+in `homeassistant/scripts/`.
+
+### Sensys clock
+
+The **Sync Sensys clock** button sends the Home Assistant time to Sensys (`2070`) at
+the next full minute; the frame has no seconds. With the option **Sync the Sensys
+clock every night** it also happens every night at 03:00. Sensys accepts the time only
+while its menu 19.0.3 *Internet time* is off.
+
+The result is checked with the decoder's clock offset (*Sensys clock offset* sensor):
+if it is not within 20 s about 40 s after sending, the time is sent again at the next
+full minute, up to three times, and then a warning is logged. The last byte of the
+frame is sent as `1` (the winter value); the summer value is not confirmed yet.
+
+Turn off the old `nimbus_sensys_clock_sync` automation before enabling the nightly
+sync, so the time is not sent twice.
 
 ## Duplicate entities
 

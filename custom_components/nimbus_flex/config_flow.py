@@ -11,6 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_CLOCK_SYNC,
     CONF_DECODER_PREFIX,
     CONF_EBUSD_PREFIX,
     CONF_WRITES,
@@ -35,6 +36,7 @@ def _schema(defaults: dict[str, Any]) -> vol.Schema:
                 selector.NumberSelectorConfig(min=1, max=3, step=1, mode=selector.NumberSelectorMode.BOX)
             ),
             vol.Required(CONF_WRITES, default=defaults.get(CONF_WRITES, False)): bool,
+            vol.Required(CONF_CLOCK_SYNC, default=defaults.get(CONF_CLOCK_SYNC, False)): bool,
         }
     )
 
