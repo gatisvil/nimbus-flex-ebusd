@@ -158,9 +158,9 @@ async def test_clock_sync_button(hass: HomeAssistant, entry, mqtt_mock, freezer)
     await hass.async_block_till_done()
     assert _published(mqtt_mock) == [("ebusd/energymgr/clock_set/set", "21;15;18;12;5;26;1")]
 
-    freezer.tick(timedelta(seconds=15))
+    freezer.tick(timedelta(seconds=60))
     _clock(hass, 3, dt_util.utcnow())
-    freezer.tick(timedelta(seconds=30))
+    freezer.tick(timedelta(seconds=20))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     freezer.tick(timedelta(seconds=60))
@@ -175,7 +175,7 @@ async def test_clock_sync_retries(hass: HomeAssistant, entry, mqtt_mock, freezer
     freezer.move_to("2026-12-18 00:59:20+00:00")  # 02:59:20 local; the daily sync is off
     hub = hass.data[DOMAIN][entry.entry_id]
     await hub.clock.async_request()
-    for _ in range(10):
+    for _ in range(20):
         freezer.tick(timedelta(seconds=20))
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
@@ -183,7 +183,7 @@ async def test_clock_sync_retries(hass: HomeAssistant, entry, mqtt_mock, freezer
         _clock(hass, 95, dt_util.utcnow())
         await hass.async_block_till_done()
     payloads = [p for t, p in _published(mqtt_mock)]
-    assert payloads == ["0;3;18;12;5;26;1", "1;3;18;12;5;26;1", "2;3;18;12;5;26;1"]
+    assert payloads == ["0;3;18;12;5;26;1", "2;3;18;12;5;26;1", "4;3;18;12;5;26;1"]
     assert hub.clock.last_result == "not_confirmed"
 
 

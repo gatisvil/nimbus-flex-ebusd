@@ -165,7 +165,7 @@ clock every night** it also happens every night at 03:00. Sensys accepts the tim
 while its menu 19.0.3 *Internet time* is off.
 
 The result is checked with the decoder's clock offset (*Sensys clock offset* sensor):
-if it is not within 20 s about 40 s after sending, the time is sent again at the next
+if it is not within 20 s about 75 s after sending, the time is sent again at the next
 full minute, up to three times, and then a warning is logged. The last byte of the
 frame is sent as `1` (the winter value); the summer value is not confirmed yet.
 

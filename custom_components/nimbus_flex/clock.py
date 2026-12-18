@@ -27,7 +27,9 @@ _LOGGER = logging.getLogger(__name__)
 
 CLOCK_WRITE = "energymgr/clock_set"
 CLOCK_ATTEMPTS = 3
-CLOCK_CHECK_DELAY = 40  # seconds after sending; the decoder updates the offset about every 10 s
+# seconds after sending: the decoder measures the offset at the next Sensys minute change
+# (about 60 s after the frame) and publishes it only when it moved by 5 s or more
+CLOCK_CHECK_DELAY = 75
 CLOCK_TOLERANCE = 20  # seconds; the decoder measures with about 10 s precision
 DAILY_AT = (2, 59, 30)  # schedule the daily sync for 03:00:00
 WINTER_FLAG = 1  # last byte of 2070; the summer value is not confirmed yet
