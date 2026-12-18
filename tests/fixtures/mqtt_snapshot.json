@@ -1,0 +1,945 @@
+{
+ "ebusd/energymgr/buffer_charge_hours": {
+  "heating": {
+   "value": 841.4
+  },
+  "cooling": {
+   "value": 0.0
+  }
+ },
+ "ebusd/energymgr/buffer_comfort_confirm": {
+  "value": {
+   "value": 36.0
+  }
+ },
+ "ebusd/energymgr/buffer_control_mode": {
+  "value": {
+   "value": "time_based"
+  },
+  "min": {
+   "value": 0
+  },
+  "max": {
+   "value": 2
+  }
+ },
+ "ebusd/energymgr/buffer_eco_confirm": {
+  "value": {
+   "value": 33.0
+  }
+ },
+ "ebusd/energymgr/buffer_eco_setpoint": {
+  "value": {
+   "value": 34.0
+  },
+  "min": {
+   "value": 20.0
+  },
+  "max": {
+   "value": 36.0
+  }
+ },
+ "ebusd/energymgr/buffer_heat_setpoint": {
+  "value": {
+   "value": 36.0
+  },
+  "min": {
+   "value": 20.0
+  },
+  "max": {
+   "value": 70.0
+  }
+ },
+ "ebusd/energymgr/buffer_hysteresis": {
+  "hysteresis": {
+   "value": 5.0
+  },
+  "t682e": {
+   "value": 40.0
+  },
+  "t692e": {
+   "value": 36.0
+  }
+ },
+ "ebusd/energymgr/buffer_lower_temp": {
+  "temp": {
+   "value": 53.3
+  }
+ },
+ "ebusd/energymgr/buffer_status": {
+  "status": {
+   "value": "charged"
+  }
+ },
+ "ebusd/energymgr/buffer_upper_temp": {
+  "temp": {
+   "value": 33.7
+  }
+ },
+ "ebusd/energymgr/ch_electric_energy": {
+  "energy": {
+   "value": 14754.214
+  }
+ },
+ "ebusd/energymgr/ch_pressure": {
+  "pressure": {
+   "value": 1.2
+  }
+ },
+ "ebusd/energymgr/cooling_electric_energy": {
+  "energy": {
+   "value": 0.0
+  }
+ },
+ "ebusd/energymgr/cooling_status": {
+  "onoff": {
+   "value": "off"
+  }
+ },
+ "ebusd/energymgr/counter_4ada": {
+  "value": {
+   "value": 2965.203
+  }
+ },
+ "ebusd/energymgr/counter_4cda": {
+  "value": {
+   "value": 1684.85
+  }
+ },
+ "ebusd/energymgr/dhw_boost_notify": {
+  "value": {
+   "value": "off"
+  }
+ },
+ "ebusd/energymgr/dhw_comfort_temp": {
+  "0": {
+   "name": "",
+   "value": 58.0
+  }
+ },
+ "ebusd/energymgr/dhw_current_target_temp": {
+  "0": {
+   "name": "",
+   "value": 48.0
+  }
+ },
+ "ebusd/energymgr/dhw_economy_temp": {
+  "0": {
+   "name": "",
+   "value": 48.0
+  }
+ },
+ "ebusd/energymgr/dhw_electric_energy": {
+  "energy": {
+   "value": 3106.542
+  }
+ },
+ "ebusd/energymgr/dhw_info_3": {
+  "dhw_comfort_temp": {
+   "value": 58.0
+  },
+  "dhw_reduced_temp": {
+   "value": 48.0
+  }
+ },
+ "ebusd/energymgr/dhw_status": {
+  "onoff": {
+   "value": "on"
+  }
+ },
+ "ebusd/energymgr/dhw_store_temp": {
+  "0": {
+   "name": "",
+   "value": 44.9
+  }
+ },
+ "ebusd/energymgr/dhw_tank_temp": {
+  "temp": {
+   "value": 44.7
+  }
+ },
+ "ebusd/energymgr/dhw_thermal_cleansing_mode": {
+  "onoff": {
+   "value": "on"
+  }
+ },
+ "ebusd/energymgr/error": {
+  "error_code": {
+   "value": null
+  }
+ },
+ "ebusd/energymgr/error_hist_0": {
+  "code8": {
+   "value": "924"
+  },
+  "code16": {
+   "value": "none"
+  },
+  "year": {
+   "value": null
+  },
+  "month": {
+   "value": null
+  },
+  "day": {
+   "value": null
+  },
+  "hour": {
+   "value": null
+  },
+  "minute": {
+   "value": null
+  },
+  "list": {
+   "value": 14
+  }
+ },
+ "ebusd/energymgr/ext_temp": {
+  "0": {
+   "name": "",
+   "value": 4.8
+  }
+ },
+ "ebusd/energymgr/heater1_status": {
+  "status": {
+   "value": "off"
+  }
+ },
+ "ebusd/energymgr/heater_hours": {
+  "heater1": {
+   "value": 1467
+  },
+  "heater2": {
+   "value": 857
+  },
+  "h53d1": {
+   "value": 0
+  }
+ },
+ "ebusd/energymgr/heating_status": {
+  "onoff": {
+   "value": "on"
+  }
+ },
+ "ebusd/energymgr/hp_mode_hours": {
+  "cooling": {
+   "value": 0
+  },
+  "heating": {
+   "value": 1375
+  },
+  "dhw": {
+   "value": 2338
+  }
+ },
+ "ebusd/energymgr/hybrid_LWT_setpoint": {
+  "0": {
+   "name": "",
+   "value": 34.3
+  }
+ },
+ "ebusd/energymgr/probe_6213": {
+  "temp": {
+   "value": 53.6
+  }
+ },
+ "ebusd/energymgr/quiet_end": {
+  "minute": {
+   "value": 15
+  },
+  "hour": {
+   "value": 6
+  }
+ },
+ "ebusd/energymgr/quiet_mode": {
+  "value": {
+   "value": "on"
+  },
+  "min": {
+   "value": 0
+  },
+  "max": {
+   "value": 1
+  }
+ },
+ "ebusd/energymgr/quiet_start": {
+  "minute": {
+   "value": 0
+  },
+  "hour": {
+   "value": 22
+  }
+ },
+ "ebusd/energymgr/sensys_hydraulics": {
+  "main_pump_onoff": {
+   "value": "on"
+  },
+  "pump2_onoff": {
+   "value": "on"
+  },
+  "dhw_valve": {
+   "value": "dhw"
+  },
+  "cool_valve": {
+   "value": "heat"
+  }
+ },
+ "ebusd/energymgr/sensys_outputs": {
+  "tank_heater_onoff": {
+   "value": "off"
+  },
+  "backup_heater1_onoff": {
+   "value": "off"
+  },
+  "aux1_out_onoff": {
+   "value": "off"
+  },
+  "aux2_out_onoff": {
+   "value": "off"
+  }
+ },
+ "ebusd/energymgr/sw_version": {
+  "major": {
+   "value": 22
+  },
+  "minor": {
+   "value": 7
+  },
+  "build": {
+   "value": 14
+  }
+ },
+ "ebusd/energymgr/system_flow_temp": {
+  "temp": {
+   "value": 46.3
+  }
+ },
+ "ebusd/gateway/gateway_ntp": {
+  "onoff": {
+   "value": "off"
+  }
+ },
+ "ebusd/gateway/gateway_wifi_state": {
+  "0": {
+   "name": "",
+   "value": "wifi_connected"
+  }
+ },
+ "ebusd/gateway/online_weather": {
+  "temp": {
+   "value": 3276.7
+  },
+  "code": {
+   "value": 9
+  }
+ },
+ "ebusd/global/running": true,
+ "ebusd/heatpump/error_hist_0": {
+  "code8": {
+   "value": null
+  },
+  "code16": {
+   "value": "931"
+  },
+  "year": {
+   "value": 26
+  },
+  "month": {
+   "value": 12
+  },
+  "day": {
+   "value": 8
+  },
+  "hour": {
+   "value": 5
+  },
+  "minute": {
+   "value": 56
+  },
+  "list": {
+   "value": 21
+  }
+ },
+ "ebusd/heatpump/fan_speeds": {
+  "fan1": {
+   "value": 0
+  },
+  "fan2": {
+   "value": 0
+  }
+ },
+ "ebusd/heatpump/heatpump_3way_valve_dhw_heat": {
+  "0": {
+   "name": "",
+   "value": "heat"
+  }
+ },
+ "ebusd/heatpump/heatpump_anode": {
+  "onoff": {
+   "value": "off"
+  }
+ },
+ "ebusd/heatpump/heatpump_ext_pump": {
+  "onoff": {
+   "value": "on"
+  }
+ },
+ "ebusd/heatpump/heatpump_flow_switch": {
+  "0": {
+   "name": "",
+   "value": "closed"
+  }
+ },
+ "ebusd/heatpump/heatpump_inverter_nominal_power": {
+  "0": {
+   "name": "",
+   "value": 7
+  }
+ },
+ "ebusd/heatpump/heatpump_main_pump": {
+  "onoff": {
+   "value": "on"
+  }
+ },
+ "ebusd/heatpump/heatpump_shutoff_protection": {
+  "onoff": {
+   "value": "off"
+  }
+ },
+ "ebusd/heatpump/hp_compressor": {
+  "discharge_temp": {
+   "value": 54.5
+  },
+  "hp_mode": {
+   "value": "heating"
+  },
+  "compressor_freq": {
+   "value": 50
+  }
+ },
+ "ebusd/heatpump/hp_defrost_hours": {
+  "hours": {
+   "value": 312
+  }
+ },
+ "ebusd/heatpump/hp_power": {
+  "exp_valve": {
+   "value": 255
+  },
+  "power": {
+   "value": 1917
+  }
+ },
+ "ebusd/heatpump/hp_refrigerant": {
+  "evaporator_temp": {
+   "value": 1.3
+  },
+  "condenser_out_temp": {
+   "value": 40.6
+  },
+  "suction_temp": {
+   "value": 0.2
+  }
+ },
+ "ebusd/heatpump/hp_run_hours": {
+  "hours": {
+   "value": 11057
+  }
+ },
+ "ebusd/heatpump/hp_starts": {
+  "starts": {
+   "value": 13987
+  }
+ },
+ "ebusd/heatpump/hp_status_poll": {
+  "config_version": {
+   "value": 1
+  },
+  "hp_mode": {
+   "value": "heating"
+  }
+ },
+ "ebusd/heatpump/hp_teo_error": {
+  "teo_temp": {
+   "value": -0.3
+  },
+  "last_error_raw": {
+   "value": 17
+  }
+ },
+ "ebusd/heatpump/hp_water": {
+  "flow_temp": {
+   "value": 46.7
+  },
+  "return_temp": {
+   "value": 42.7
+  },
+  "flow_rate": {
+   "value": 30.6
+  }
+ },
+ "ebusd/heatpump/refrigerant_pressures": {
+  "evaporator": {
+   "value": 7.0
+  },
+  "condenser": {
+   "value": 36.4
+  }
+ },
+ "ebusd/heatpump/sw_version": {
+  "major": {
+   "value": 21
+  },
+  "minor": {
+   "value": 1
+  },
+  "build": {
+   "value": 192
+  }
+ },
+ "nimbus_bn/0081": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-11-20 06:06:47",
+  "src": "13",
+  "pb": "200e",
+  "min": 0,
+  "max": 1
+ },
+ "nimbus_bn/0082": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-12-18 10:16:42",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/0191": {
+  "v": "(localized)",
+  "raw": 1,
+  "ts": "2026-12-18 10:15:13",
+  "src": "13",
+  "pb": "200f"
+ },
+ "nimbus_bn/0291": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-12-18 10:14:48",
+  "src": "13",
+  "pb": "200f"
+ },
+ "nimbus_bn/0391": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-12-18 10:14:48",
+  "src": "13",
+  "pb": "200f"
+ },
+ "nimbus_bn/0781": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-12-18 10:05:48",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/0782": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-12-18 10:06:13",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/0783": {
+  "v": "(localized)",
+  "raw": 0,
+  "ts": "2026-12-18 10:06:14",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/2071": {
+  "v": "(localized)",
+  "beigas": null,
+  "raw": "00000000000000",
+  "ts": "2026-12-18 10:10:44",
+  "src": "10"
+ },
+ "nimbus_bn/6071": {
+  "v": 36.0,
+  "raw": 360,
+  "ts": "2026-12-18 10:14:36",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6073": {
+  "v": 60.0,
+  "raw": 600,
+  "ts": "2026-12-18 10:17:07",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6147": {
+  "v": 48.0,
+  "raw": 480,
+  "ts": "2026-12-18 10:19:13",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/6171": {
+  "v": 22.0,
+  "raw": 220,
+  "ts": "2026-12-18 10:14:36",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6172": {
+  "v": 20.0,
+  "raw": 200,
+  "ts": "2026-12-18 10:15:51",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6173": {
+  "v": 20.0,
+  "raw": 200,
+  "ts": "2026-12-18 10:17:07",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6197": {
+  "v": 34.3,
+  "raw": 343,
+  "ts": "2026-12-18 10:12:05",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/6271": {
+  "v": 17.0,
+  "raw": 170,
+  "ts": "2026-12-18 10:03:43",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6272": {
+  "v": 23.0,
+  "raw": 230,
+  "ts": "2026-12-18 10:04:08",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6273": {
+  "v": 23.0,
+  "raw": 230,
+  "ts": "2026-12-18 10:04:33",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6297": {
+  "v": 35.0,
+  "raw": 350,
+  "ts": "2026-12-18 10:17:32",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/6371": {
+  "v": 13.0,
+  "raw": 130,
+  "ts": "2026-12-18 10:04:08",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6372": {
+  "v": 21.0,
+  "raw": 210,
+  "ts": "2026-12-18 10:04:33",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6373": {
+  "v": 21.0,
+  "raw": 210,
+  "ts": "2026-12-18 10:04:33",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6397": {
+  "v": 58.0,
+  "raw": 580,
+  "ts": "2026-12-18 10:18:22",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/6426": {
+  "v": 5.0,
+  "raw": 50,
+  "ts": "2026-12-18 10:03:43",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6471": {
+  "v": 5.0,
+  "raw": 50,
+  "ts": "2026-12-18 10:14:36",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6472": {
+  "v": 0.0,
+  "raw": 0,
+  "ts": "2026-12-18 10:15:51",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6473": {
+  "v": 0.0,
+  "raw": 0,
+  "ts": "2026-12-18 10:17:07",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/649f": {
+  "v": 36.0,
+  "raw": 360,
+  "ts": "2026-12-18 09:53:41",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/6571": {
+  "v": 30.0,
+  "raw": 300,
+  "ts": "2026-12-18 10:14:36",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6572": {
+  "v": 20.0,
+  "raw": 200,
+  "ts": "2026-12-18 10:15:51",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6573": {
+  "v": 40.0,
+  "raw": 400,
+  "ts": "2026-12-18 10:17:32",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6996": {
+  "v": 17.0,
+  "raw": 170,
+  "ts": "2026-12-18 10:14:23",
+  "src": "13",
+  "pb": "200f"
+ },
+ "nimbus_bn/6a71": {
+  "v": 0.6,
+  "raw": 60,
+  "ts": "2026-12-18 10:15:01",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6a72": {
+  "v": 0.6,
+  "raw": 60,
+  "ts": "2026-12-18 10:16:17",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6a73": {
+  "v": 1.5,
+  "raw": 150,
+  "ts": "2026-12-18 10:17:32",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/6a96": {
+  "v": 23.0,
+  "raw": 230,
+  "ts": "2026-12-18 10:14:49",
+  "src": "13",
+  "pb": "200f"
+ },
+ "nimbus_bn/6b96": {
+  "v": 23.0,
+  "raw": 230,
+  "ts": "2026-12-18 10:14:49",
+  "src": "13",
+  "pb": "200f"
+ },
+ "nimbus_bn/7971": {
+  "v": 20.0,
+  "raw": 200,
+  "ts": "2026-12-18 10:06:13",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/7972": {
+  "v": 20.0,
+  "raw": 200,
+  "ts": "2026-12-18 10:06:14",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/7973": {
+  "v": 20.0,
+  "raw": 200,
+  "ts": "2026-12-18 10:06:39",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/7d26": {
+  "v": 60.0,
+  "raw": 600,
+  "ts": "2026-12-18 09:59:57",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/7e2b": {
+  "v": "14:00",
+  "raw": 3584,
+  "ts": "2026-12-18 10:00:22",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c028": {
+  "v": "(localized)",
+  "raw": 1,
+  "ts": "2026-12-18 10:00:22",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c079": {
+  "v": 3,
+  "raw": 3,
+  "ts": "2026-12-18 10:15:26",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c07a": {
+  "v": 1,
+  "raw": 1,
+  "ts": "2026-12-18 10:16:42",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c07b": {
+  "v": 1,
+  "raw": 1,
+  "ts": "2026-12-18 10:17:57",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c279": {
+  "v": 0,
+  "raw": 0,
+  "ts": "2026-12-18 10:15:26",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c27a": {
+  "v": 2,
+  "raw": 2,
+  "ts": "2026-12-18 10:16:42",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c27b": {
+  "v": 10,
+  "raw": 10,
+  "ts": "2026-12-18 10:17:57",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c679": {
+  "v": "(localized)",
+  "raw": 2,
+  "ts": "2026-12-18 10:03:43",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c67a": {
+  "v": "(localized)",
+  "raw": 3,
+  "ts": "2026-12-18 10:04:08",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/c67b": {
+  "v": "(localized)",
+  "raw": 3,
+  "ts": "2026-12-18 10:04:33",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/casted_error": {
+  "v": "(localized)",
+  "aktivas": [],
+  "pedeja": {
+   "kods": "931",
+   "sakums": "2026-12-08 05:55:06",
+   "beigas": "2026-12-08 05:57:07",
+   "ilgums_s": 121,
+   "avots": "03"
+  },
+  "ts": "2026-12-09 08:25:00",
+  "raw": ""
+ },
+ "nimbus_bn/ce79": {
+  "v": 0,
+  "raw": 0,
+  "ts": "2026-12-18 10:07:29",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/ce7a": {
+  "v": 0,
+  "raw": 0,
+  "ts": "2026-12-18 10:07:54",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/ce7b": {
+  "v": 0,
+  "raw": 0,
+  "ts": "2026-12-18 10:07:54",
+  "src": "13",
+  "pb": "2020"
+ },
+ "nimbus_bn/clock": {
+  "v": 34,
+  "sensys_laiks": "18.12.2026 10:25",
+  "precizitate_s": 10,
+  "ts": "2026-12-18 10:24:36",
+  "src": "10"
+ },
+ "nimbus_bn/d746": {
+  "v": "(localized)",
+  "raw": 1,
+  "ts": "2026-12-18 10:19:13",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/d99c": {
+  "v": "(localized)",
+  "raw": 2,
+  "ts": "2026-12-18 09:53:41",
+  "src": "13",
+  "pb": "2010"
+ },
+ "nimbus_bn/hp_state": {
+  "v": "(localized)",
+  "c94b_hex": "14",
+  "c94b_dec": 20,
+  "en": "Buffer heating + DHW",
+  "v_4bfd": 10,
+  "d140": 255,
+  "ts": "2026-12-18 09:59:16"
+ },
+ "nimbus_bn/quiet": {
+  "v": "(localized)",
+  "lo": 1,
+  "hi": 0,
+  "boost": false,
+  "ts": "2026-12-18 10:00:46"
+ },
+ "nimbus_bn/status": "online"
+}

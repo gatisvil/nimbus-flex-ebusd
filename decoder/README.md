@@ -23,6 +23,8 @@ python3 bn.py
 ```
 `nimbus-bridgenet.service` is a systemd example (add `Environment=` lines). Without `BN_MQTT_PASS`, the password is read from `EBUSD_MQTTPASS=` in `/opt/ebusd/mqtt.env`.
 
+Set `BN_HA_DISCOVERY=0` to stop publishing Home Assistant MQTT discovery configs when you use the `nimbus_flex` integration instead (see `docs/home-assistant-integration.md`). The `nimbus_bn/...` values are published either way.
+
 ## MQTT attribute keys
 
 The JSON attribute keys are short identifiers kept stable so existing dashboards keep working:

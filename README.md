@@ -18,6 +18,7 @@ Builds on the public BridgeNet work listed under [Sources and credits](#sources-
 | `docs/error-codes.md` | Indoor and outdoor error codes and the 931 inverter sub-codes (from the R32 installation manual) |
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
 | `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them to Home Assistant over MQTT discovery. It never sends anything on the bus. |
+| `custom_components/nimbus_flex/` | Home Assistant integration (HACS custom repository, read-only): ready-made sensors from the ebusd and decoder MQTT topics, see `docs/home-assistant-integration.md` |
 | `homeassistant/` | Lovelace schedule card, scripts and automations (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge) |
 | `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card) |
 
@@ -52,6 +53,8 @@ Each write below was tested with the Sensys checked on site, and every value was
 | Heat pump status (`c94b`), Sensys clock offset, current schedule level | `bn.py` (passive) |
 
 ## Home Assistant notes
+
+- The read-only integration can be installed from HACS as a custom repository (`https://github.com/gatisvil/nimbus-flex-ebusd`, type *Integration*). Setup and entity list: `docs/home-assistant-integration.md`.
 
 - `mqtt.publish` is admin-only in Home Assistant. For non-admin users, controls fire an event (`nimbus_ebus_write`), and one automation publishes it after checking a topic whitelist (`homeassistant/automations/nimbus_automations.yaml`).
 - `schedule.get_schedule` returns `23:59:59.999999` for an end of 24:00; the compare script handles that.
