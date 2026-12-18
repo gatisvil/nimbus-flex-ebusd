@@ -1,0 +1,581 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nimbus Flex",
+        "description": "Read-only entities from ebusd (MQTT JSON) and the optional BridgeNet decoder. The MQTT integration must be set up first.",
+        "data": {
+          "ebusd_prefix": "ebusd MQTT topic prefix",
+          "decoder_prefix": "BridgeNet decoder topic prefix",
+          "zones": "Number of heating zones"
+        },
+        "data_description": {
+          "ebusd_prefix": "The --mqtttopic prefix of ebusd, usually ebusd.",
+          "decoder_prefix": "Topic prefix of decoder/bn.py, usually nimbus_bn.",
+          "zones": "Zone entities are created only for zones up to this number."
+        }
+      }
+    },
+    "error": {
+      "invalid_prefix": "Use letters, digits, _, - and / only."
+    },
+    "abort": {
+      "already_configured": "This ebusd topic prefix is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nimbus Flex options",
+        "description": "Changes reload the integration.",
+        "data": {
+          "ebusd_prefix": "ebusd MQTT topic prefix",
+          "decoder_prefix": "BridgeNet decoder topic prefix",
+          "zones": "Number of heating zones"
+        },
+        "data_description": {
+          "ebusd_prefix": "The --mqtttopic prefix of ebusd, usually ebusd.",
+          "decoder_prefix": "Topic prefix of decoder/bn.py, usually nimbus_bn.",
+          "zones": "Zone entities are created only for zones up to this number."
+        }
+      }
+    },
+    "error": {
+      "invalid_prefix": "Use letters, digits, _, - and / only."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "flow_temp": {
+        "name": "Flow temperature"
+      },
+      "return_temp": {
+        "name": "Return temperature"
+      },
+      "flow_rate": {
+        "name": "Water flow rate"
+      },
+      "electric_power": {
+        "name": "Electric power"
+      },
+      "compressor_frequency": {
+        "name": "Compressor frequency"
+      },
+      "hp_mode": {
+        "name": "Heat pump mode",
+        "state": {
+          "off": "Off",
+          "stand_by": "Standby",
+          "cooling": "Cooling",
+          "heating": "Heating",
+          "heating_boost": "Heating boost",
+          "cooling_boost": "Cooling boost",
+          "heating_rating": "Heating rating",
+          "cooling_rating": "Cooling rating",
+          "freeze_protection": "Freeze protection",
+          "defrost": "Defrost",
+          "overtemp_protection": "Overtemperature protection",
+          "timeguard": "Timeguard",
+          "system_fail": "System fail",
+          "hard_system_fail": "Hard system fail",
+          "pump_down": "Pump down",
+          "soft_fail": "Soft fail",
+          "rating_only_fan": "Rating only fan",
+          "defrost_17": "Defrost (17)",
+          "cascade_heating": "Cascade heating",
+          "cascade_cooling": "Cascade cooling"
+        }
+      },
+      "discharge_temp": {
+        "name": "Compressor discharge temperature"
+      },
+      "evaporator_temp": {
+        "name": "Evaporator temperature"
+      },
+      "condenser_out_temp": {
+        "name": "Condenser outlet temperature"
+      },
+      "suction_temp": {
+        "name": "Suction temperature"
+      },
+      "target_evaporation_temp": {
+        "name": "Target evaporation temperature"
+      },
+      "evaporator_pressure": {
+        "name": "Evaporator pressure"
+      },
+      "condenser_pressure": {
+        "name": "Condenser pressure"
+      },
+      "expansion_valve": {
+        "name": "Expansion valve position"
+      },
+      "fan1_speed": {
+        "name": "Fan 1 speed"
+      },
+      "fan2_speed": {
+        "name": "Fan 2 speed"
+      },
+      "compressor_starts": {
+        "name": "Compressor starts"
+      },
+      "run_hours": {
+        "name": "Operating hours"
+      },
+      "defrost_hours": {
+        "name": "Defrost hours"
+      },
+      "hp_last_error": {
+        "name": "Last error (history)"
+      },
+      "hp_firmware": {
+        "name": "Firmware version"
+      },
+      "inverter_nominal_power": {
+        "name": "Inverter nominal power"
+      },
+      "three_way_valve": {
+        "name": "3-way valve",
+        "state": {
+          "dhw": "Domestic hot water",
+          "heat": "Heating"
+        }
+      },
+      "outdoor_temp": {
+        "name": "Outdoor temperature"
+      },
+      "system_flow_temp": {
+        "name": "System flow temperature"
+      },
+      "flow_setpoint": {
+        "name": "Flow setpoint"
+      },
+      "dhw_tank_temp": {
+        "name": "DHW tank temperature"
+      },
+      "buffer_upper_temp": {
+        "name": "Buffer upper temperature"
+      },
+      "buffer_lower_temp": {
+        "name": "Buffer lower temperature"
+      },
+      "ch_pressure": {
+        "name": "Heating circuit pressure"
+      },
+      "ch_electric_energy": {
+        "name": "Heating electric energy"
+      },
+      "dhw_electric_energy": {
+        "name": "DHW electric energy"
+      },
+      "cooling_electric_energy": {
+        "name": "Cooling electric energy"
+      },
+      "heating_hours": {
+        "name": "Heating hours"
+      },
+      "dhw_hours": {
+        "name": "DHW hours"
+      },
+      "cooling_hours": {
+        "name": "Cooling hours"
+      },
+      "buffer_charge_hours": {
+        "name": "Buffer charge hours"
+      },
+      "backup_heater1_hours": {
+        "name": "Backup heater 1 hours"
+      },
+      "backup_heater2_hours": {
+        "name": "Backup heater 2 hours"
+      },
+      "em_state": {
+        "name": "Energy manager state",
+        "state": {
+          "standby": "Standby",
+          "antifreeze": "Antifreeze",
+          "heating": "Heating",
+          "heating_temp_reached": "Heating temperature reached",
+          "dhw": "Domestic hot water",
+          "thermal_cleanse": "Thermal cleanse",
+          "air_purge": "Air purge",
+          "chimney": "Chimney",
+          "floor_drying": "Floor drying",
+          "no_heat_generation": "No heat generation",
+          "manual": "Manual",
+          "error": "Error",
+          "initialization": "Initialization",
+          "off": "Off",
+          "cooling": "Cooling",
+          "dhw_antifreeze": "DHW antifreeze",
+          "pv": "PV",
+          "dehumidification": "Dehumidification",
+          "pump_down": "Pump down",
+          "defrost": "Defrost",
+          "buffer_heating_dhw": "Buffer heating + DHW",
+          "buffer_cooling_dhw": "Buffer cooling + DHW",
+          "buffer_heating": "Buffer heating",
+          "buffer_cooling": "Buffer cooling",
+          "automatic_calibration": "Automatic calibration"
+        }
+      },
+      "dhw_valve": {
+        "name": "DHW diverter valve",
+        "state": {
+          "dhw": "Domestic hot water",
+          "heat": "Heating"
+        }
+      },
+      "quiet_start": {
+        "name": "Quiet mode start"
+      },
+      "quiet_end": {
+        "name": "Quiet mode end"
+      },
+      "active_error": {
+        "name": "Active error"
+      },
+      "em_current_error": {
+        "name": "Current error"
+      },
+      "em_last_error": {
+        "name": "Last error (history)"
+      },
+      "em_firmware": {
+        "name": "Firmware version"
+      },
+      "sensys_clock_offset": {
+        "name": "Sensys clock offset"
+      },
+      "buffer_status": {
+        "name": "Buffer status",
+        "state": {
+          "absent": "Absent",
+          "disabled": "Disabled",
+          "off": "Off",
+          "charged": "Charged",
+          "charge_request": "Charge request",
+          "antifreeze": "Antifreeze",
+          "high_probe_error": "High probe error",
+          "overtemperature": "Overtemperature",
+          "electric_charge_request": "Electric charge request",
+          "pv_charge_request": "PV charge request"
+        }
+      },
+      "buffer_setpoint_in_effect": {
+        "name": "Buffer setpoint in effect"
+      },
+      "buffer_setpoint_level": {
+        "name": "Buffer setpoint level",
+        "state": {
+          "reduced": "Reduced",
+          "comfort": "Comfort"
+        }
+      },
+      "buffer_comfort_setpoint": {
+        "name": "Buffer comfort setpoint"
+      },
+      "buffer_eco_setpoint": {
+        "name": "Buffer eco setpoint"
+      },
+      "buffer_hysteresis": {
+        "name": "Buffer hysteresis"
+      },
+      "buffer_control_mode": {
+        "name": "Buffer control mode",
+        "state": {
+          "fixed": "Fixed",
+          "time_based": "Time based",
+          "other": "Other"
+        }
+      },
+      "dhw_comfort_temp": {
+        "name": "DHW comfort temperature"
+      },
+      "dhw_reduced_temp": {
+        "name": "DHW reduced temperature"
+      },
+      "dhw_target_now": {
+        "name": "DHW current target"
+      },
+      "dhw_program_level": {
+        "name": "DHW program level",
+        "state": {
+          "eco": "Eco",
+          "comfort": "Comfort"
+        }
+      },
+      "dhw_comfort_function": {
+        "name": "DHW comfort function",
+        "state": {
+          "off": "Off",
+          "by_program": "By time program",
+          "always": "Always on"
+        }
+      },
+      "thermal_cleanse_start": {
+        "name": "Thermal cleanse start"
+      },
+      "thermal_cleanse_temp": {
+        "name": "Thermal cleanse temperature"
+      },
+      "probe_6213": {
+        "name": "Probe 6213 (unconfirmed)"
+      },
+      "counter_4ada": {
+        "name": "Counter 4ada (unconfirmed)"
+      },
+      "counter_4cda": {
+        "name": "Counter 4cda (unconfirmed)"
+      },
+      "value_4bfd": {
+        "name": "4bfd heat sources (unconfirmed)"
+      },
+      "gateway_wifi_state": {
+        "name": "Wi-Fi state"
+      },
+      "gateway_weather_temp": {
+        "name": "Internet outdoor temperature"
+      },
+      "z1_comfort_temp": {
+        "name": "Zone 1 comfort temperature"
+      },
+      "z1_reduced_temp": {
+        "name": "Zone 1 reduced temperature"
+      },
+      "z1_room_target": {
+        "name": "Zone 1 current room target"
+      },
+      "z1_flow_target": {
+        "name": "Zone 1 flow target"
+      },
+      "z1_mode": {
+        "name": "Zone 1 mode",
+        "state": {
+          "off": "Off",
+          "heat": "Heating",
+          "auto": "Auto (time program)"
+        }
+      },
+      "z1_curve_offset": {
+        "name": "Zone 1 heating curve offset"
+      },
+      "z1_curve_slope": {
+        "name": "Zone 1 heating curve slope"
+      },
+      "z1_fixed_flow": {
+        "name": "Zone 1 fixed flow temperature"
+      },
+      "z1_flow_max": {
+        "name": "Zone 1 maximum flow temperature"
+      },
+      "z1_flow_min": {
+        "name": "Zone 1 minimum flow temperature"
+      },
+      "z1_temp_range": {
+        "name": "Zone 1 temperature range",
+        "state": {
+          "low": "Low temperature",
+          "high": "High temperature"
+        }
+      },
+      "z1_thermoregulation": {
+        "name": "Zone 1 thermoregulation type"
+      },
+      "z1_room_influence": {
+        "name": "Zone 1 room influence"
+      },
+      "z1_heat_request_mode": {
+        "name": "Zone 1 heat request mode"
+      },
+      "z1_auto_winter_threshold": {
+        "name": "Zone 1 winter mode threshold"
+      },
+      "z2_comfort_temp": {
+        "name": "Zone 2 comfort temperature"
+      },
+      "z2_reduced_temp": {
+        "name": "Zone 2 reduced temperature"
+      },
+      "z2_room_target": {
+        "name": "Zone 2 current room target"
+      },
+      "z2_flow_target": {
+        "name": "Zone 2 flow target"
+      },
+      "z2_mode": {
+        "name": "Zone 2 mode",
+        "state": {
+          "off": "Off",
+          "heat": "Heating",
+          "auto": "Auto (time program)"
+        }
+      },
+      "z2_curve_offset": {
+        "name": "Zone 2 heating curve offset"
+      },
+      "z2_curve_slope": {
+        "name": "Zone 2 heating curve slope"
+      },
+      "z2_fixed_flow": {
+        "name": "Zone 2 fixed flow temperature"
+      },
+      "z2_flow_max": {
+        "name": "Zone 2 maximum flow temperature"
+      },
+      "z2_flow_min": {
+        "name": "Zone 2 minimum flow temperature"
+      },
+      "z2_temp_range": {
+        "name": "Zone 2 temperature range",
+        "state": {
+          "low": "Low temperature",
+          "high": "High temperature"
+        }
+      },
+      "z2_thermoregulation": {
+        "name": "Zone 2 thermoregulation type"
+      },
+      "z2_room_influence": {
+        "name": "Zone 2 room influence"
+      },
+      "z2_heat_request_mode": {
+        "name": "Zone 2 heat request mode"
+      },
+      "z2_auto_winter_threshold": {
+        "name": "Zone 2 winter mode threshold"
+      },
+      "z3_comfort_temp": {
+        "name": "Zone 3 comfort temperature"
+      },
+      "z3_reduced_temp": {
+        "name": "Zone 3 reduced temperature"
+      },
+      "z3_room_target": {
+        "name": "Zone 3 current room target"
+      },
+      "z3_flow_target": {
+        "name": "Zone 3 flow target"
+      },
+      "z3_mode": {
+        "name": "Zone 3 mode",
+        "state": {
+          "off": "Off",
+          "heat": "Heating",
+          "auto": "Auto (time program)"
+        }
+      },
+      "z3_curve_offset": {
+        "name": "Zone 3 heating curve offset"
+      },
+      "z3_curve_slope": {
+        "name": "Zone 3 heating curve slope"
+      },
+      "z3_fixed_flow": {
+        "name": "Zone 3 fixed flow temperature"
+      },
+      "z3_flow_max": {
+        "name": "Zone 3 maximum flow temperature"
+      },
+      "z3_flow_min": {
+        "name": "Zone 3 minimum flow temperature"
+      },
+      "z3_temp_range": {
+        "name": "Zone 3 temperature range",
+        "state": {
+          "low": "Low temperature",
+          "high": "High temperature"
+        }
+      },
+      "z3_thermoregulation": {
+        "name": "Zone 3 thermoregulation type"
+      },
+      "z3_room_influence": {
+        "name": "Zone 3 room influence"
+      },
+      "z3_heat_request_mode": {
+        "name": "Zone 3 heat request mode"
+      },
+      "z3_auto_winter_threshold": {
+        "name": "Zone 3 winter mode threshold"
+      },
+      "frost_protection_temp": {
+        "name": "Zone frost protection temperature"
+      }
+    },
+    "binary_sensor": {
+      "hp_main_pump": {
+        "name": "Main pump"
+      },
+      "hp_ext_pump": {
+        "name": "External pump"
+      },
+      "flow_switch": {
+        "name": "Flow switch"
+      },
+      "shutoff_protection": {
+        "name": "Shut-off protection"
+      },
+      "hp_anode": {
+        "name": "Anode fault"
+      },
+      "backup_heater1": {
+        "name": "Backup heater 1"
+      },
+      "tank_heater": {
+        "name": "DHW tank heater"
+      },
+      "main_pump": {
+        "name": "Primary pump"
+      },
+      "pump2": {
+        "name": "Secondary pump"
+      },
+      "heating_active": {
+        "name": "Heating"
+      },
+      "dhw_active": {
+        "name": "Domestic hot water"
+      },
+      "cooling_active": {
+        "name": "Cooling"
+      },
+      "quiet_mode_enabled": {
+        "name": "Quiet mode enabled"
+      },
+      "quiet_mode_active": {
+        "name": "Quiet mode active"
+      },
+      "holiday": {
+        "name": "Holiday mode"
+      },
+      "dhw_boost": {
+        "name": "DHW boost"
+      },
+      "thermal_cleanse": {
+        "name": "Thermal cleanse function"
+      },
+      "gateway_internet_time": {
+        "name": "Internet time"
+      },
+      "z1_heat_request": {
+        "name": "Zone 1 heat request"
+      },
+      "z1_auto_winter": {
+        "name": "Zone 1 automatic winter mode"
+      },
+      "z2_heat_request": {
+        "name": "Zone 2 heat request"
+      },
+      "z2_auto_winter": {
+        "name": "Zone 2 automatic winter mode"
+      },
+      "z3_heat_request": {
+        "name": "Zone 3 heat request"
+      },
+      "z3_auto_winter": {
+        "name": "Zone 3 automatic winter mode"
+      }
+    }
+  }
+}

@@ -161,8 +161,12 @@ def em_read(ts,b):
                 QM['k']=k; QM['pub']=now
             return
         q+=w
+# BN_HA_DISCOVERY=0 skips the MQTT discovery configs (use it with the nimbus_flex Home Assistant integration,
+# which reads the nimbus_bn/... topics itself). Values are published either way.
+HA_DISCOVERY=os.environ.get('BN_HA_DISCOVERY','1')!='0'
 def on_connect(c,u,f,rc,p=None):
-    c.publish('nimbus_bn/status','online',retain=True); discovery(); discovery_extra(); discovery_clock(); discovery_hpstate(); discovery_casterr(); discovery_quiet()
+    c.publish('nimbus_bn/status','online',retain=True)
+    if HA_DISCOVERY: discovery(); discovery_extra(); discovery_clock(); discovery_hpstate(); discovery_casterr(); discovery_quiet()
 cl.on_connect=on_connect
 cl.connect(MQTT_HOST,int(os.environ.get('BN_MQTT_PORT','1883')),60); cl.loop_start()
 state={}; last_pub={}

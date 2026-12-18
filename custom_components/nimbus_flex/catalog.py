@@ -1,0 +1,364 @@
+"""Entity catalogue for the Nimbus Flex integration.
+
+Plain data, no Home Assistant imports, so that tools/gen_strings.py can load it
+without Home Assistant installed.
+
+Each entry maps one or more MQTT sources to one Home Assistant entity:
+
+* ``("e", "<circuit>/<message>", "<field>")`` reads ``<ebusd prefix>/<circuit>/<message>``
+  as published by ebusd with ``--mqttjson`` and takes ``payload[field]["value"]``.
+  Unnamed ebusd fields are published as ``"0"``.
+* ``("b", "<subtopic>", "<key>")`` reads ``<decoder prefix>/<subtopic>`` as published by
+  ``decoder/bn.py`` and takes ``payload[key]``. Use ``raw`` for enums so the
+  integration does not depend on the language overlay of the decoder.
+
+An entity is created only when one of its topics is received, so messages that
+a given ebusd setup does not have never show up as unavailable entities.
+The newest value from any source wins.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+HEAT_PUMP = "heat_pump"
+ENERGY_MANAGER = "energy_manager"
+GATEWAY = "gateway"
+
+DEVICES: dict[str, dict[str, str]] = {
+    HEAT_PUMP: {"name": "Nimbus heat pump", "model": "Nimbus Flex outdoor unit (TDM)"},
+    ENERGY_MANAGER: {"name": "Nimbus energy manager", "model": "Nimbus Flex energy manager / Sensys"},
+    GATEWAY: {"name": "Nimbus gateway", "model": "Ariston Light Gateway"},
+}
+
+# Kinds of value handling (see entity.py)
+VALUE = "value"  # plain value, optional scale and enum mapping
+HHMM = "hhmm"  # {hour, minute} fields -> "HH:MM"
+VERSION = "version"  # {major, minor, build} -> "major.minor.build"
+ERROR_HIST = "error_hist"  # ebusd error history entry -> code, timestamp in attributes
+HP_STATE = "hp_state"  # decoder hp_state, c94b_dec -> enum
+ACTIVE_ERRORS = "active_errors"  # decoder casted_error -> codes of active errors
+HOLIDAY = "holiday"  # decoder 2071 raw hex, first byte 0 = home, 3 = away
+QUIET_ACTIVE = "quiet_active"  # decoder quiet, lo bit 0x02
+
+ON_OFF = frozenset({"on", "1", "yes", "true"})
+
+# Sensys 1.16.0 "Energy Manager status" (c94b), official list 0..24
+EM_STATES = (
+    "standby", "antifreeze", "heating", "heating_temp_reached", "dhw", "thermal_cleanse",
+    "air_purge", "chimney", "floor_drying", "no_heat_generation", "manual", "error",
+    "initialization", "off", "cooling", "dhw_antifreeze", "pv", "dehumidification",
+    "pump_down", "defrost", "buffer_heating_dhw", "buffer_cooling_dhw", "buffer_heating",
+    "buffer_cooling", "automatic_calibration",
+)
+
+HP_MODES = (
+    "off", "stand_by", "cooling", "heating", "heating_boost", "cooling_boost", "heating_rating",
+    "cooling_rating", "freeze_protection", "defrost", "overtemp_protection", "timeguard",
+    "system_fail", "hard_system_fail", "pump_down", "soft_fail", "rating_only_fan",
+    "defrost_17", "cascade_heating", "cascade_cooling",
+)
+
+BUFFER_STATES = (
+    "absent", "disabled", "off", "charged", "charge_request", "antifreeze", "high_probe_error",
+    "overtemperature", "electric_charge_request", "pv_charge_request",
+)
+
+
+@dataclass(frozen=True)
+class Item:
+    """One Home Assistant entity."""
+
+    key: str
+    name: str
+    sources: tuple[tuple[str, str, str], ...]
+    platform: str = "sensor"
+    device: str = ENERGY_MANAGER
+    kind: str = VALUE
+    device_class: str | None = None
+    unit: str | None = None
+    state_class: str | None = None
+    precision: int | None = None
+    diagnostic: bool = False
+    enabled: bool = True
+    # enum: raw value (as str) -> option; options are translated in strings.json
+    enum: dict[str, str] | None = None
+    # binary_sensor: values that mean "on" (compared as lower-case strings)
+    on_values: frozenset[str] = ON_OFF
+    invalid: tuple[float, ...] = ()
+    zone: int | None = None
+    icon: str | None = None
+    # extra payload fields copied to state attributes: (field, attribute name)
+    attrs: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+
+    @property
+    def options(self) -> list[str] | None:
+        """Enum options in a stable order."""
+        if self.kind == HP_STATE:
+            return list(EM_STATES)
+        if not self.enum:
+            return None
+        seen: list[str] = []
+        for opt in self.enum.values():
+            if opt not in seen:
+                seen.append(opt)
+        return seen
+
+
+def _ident(values: tuple[str, ...]) -> dict[str, str]:
+    return {v: v for v in values}
+
+
+def _idx(values: tuple[str, ...]) -> dict[str, str]:
+    return {str(i): v for i, v in enumerate(values)}
+
+
+T = "temperature"
+MEAS = "measurement"
+TOTAL_INC = "total_increasing"
+C = "°C"
+MINMAX = (("min", "min"), ("max", "max"))
+
+ITEMS: list[Item] = [
+    # ---------------------------------------------------------------- heat pump
+    Item("flow_temp", "Flow temperature", (("e", "heatpump/hp_water", "flow_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("return_temp", "Return temperature", (("e", "heatpump/hp_water", "return_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("flow_rate", "Water flow rate", (("e", "heatpump/hp_water", "flow_rate"),),
+         device=HEAT_PUMP, device_class="volume_flow_rate", unit="L/min", state_class=MEAS, precision=1),
+    Item("electric_power", "Electric power", (("e", "heatpump/hp_power", "power"),),
+         device=HEAT_PUMP, device_class="power", unit="W", state_class=MEAS, precision=0),
+    Item("compressor_frequency", "Compressor frequency", (("e", "heatpump/hp_compressor", "compressor_freq"),),
+         device=HEAT_PUMP, device_class="frequency", unit="Hz", state_class=MEAS, precision=0),
+    Item("hp_mode", "Heat pump mode",
+         (("e", "heatpump/hp_status_poll", "hp_mode"), ("e", "heatpump/hp_compressor", "hp_mode")),
+         device=HEAT_PUMP, device_class="enum", enum=_ident(HP_MODES), icon="mdi:heat-pump-outline"),
+    Item("discharge_temp", "Compressor discharge temperature", (("e", "heatpump/hp_compressor", "discharge_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("evaporator_temp", "Evaporator temperature", (("e", "heatpump/hp_refrigerant", "evaporator_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("condenser_out_temp", "Condenser outlet temperature", (("e", "heatpump/hp_refrigerant", "condenser_out_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("suction_temp", "Suction temperature", (("e", "heatpump/hp_refrigerant", "suction_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("target_evaporation_temp", "Target evaporation temperature", (("e", "heatpump/hp_teo_error", "teo_temp"),),
+         device=HEAT_PUMP, device_class=T, unit=C, state_class=MEAS, precision=1, diagnostic=True),
+    Item("evaporator_pressure", "Evaporator pressure", (("e", "heatpump/refrigerant_pressures", "evaporator"),),
+         device=HEAT_PUMP, device_class="pressure", unit="bar", state_class=MEAS, precision=1, diagnostic=True),
+    Item("condenser_pressure", "Condenser pressure", (("e", "heatpump/refrigerant_pressures", "condenser"),),
+         device=HEAT_PUMP, device_class="pressure", unit="bar", state_class=MEAS, precision=1, diagnostic=True),
+    Item("expansion_valve", "Expansion valve position", (("e", "heatpump/hp_power", "exp_valve"),),
+         device=HEAT_PUMP, unit="steps", state_class=MEAS, diagnostic=True, icon="mdi:valve"),
+    Item("fan1_speed", "Fan 1 speed", (("e", "heatpump/fan_speeds", "fan1"),),
+         device=HEAT_PUMP, unit="rpm", state_class=MEAS, icon="mdi:fan"),
+    Item("fan2_speed", "Fan 2 speed", (("e", "heatpump/fan_speeds", "fan2"),),
+         device=HEAT_PUMP, unit="rpm", state_class=MEAS, icon="mdi:fan", enabled=False),
+    Item("compressor_starts", "Compressor starts", (("e", "heatpump/hp_starts", "starts"),),
+         device=HEAT_PUMP, state_class=TOTAL_INC, icon="mdi:counter", diagnostic=True),
+    Item("run_hours", "Operating hours", (("e", "heatpump/hp_run_hours", "hours"),),
+         device=HEAT_PUMP, device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("defrost_hours", "Defrost hours", (("e", "heatpump/hp_defrost_hours", "hours"),),
+         device=HEAT_PUMP, device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("hp_last_error", "Last error (history)", (("e", "heatpump/error_hist_0", ""),),
+         device=HEAT_PUMP, kind=ERROR_HIST, diagnostic=True, icon="mdi:alert-circle-outline"),
+    Item("hp_firmware", "Firmware version", (("e", "heatpump/sw_version", ""),),
+         device=HEAT_PUMP, kind=VERSION, diagnostic=True, icon="mdi:chip"),
+    Item("inverter_nominal_power", "Inverter nominal power", (("e", "heatpump/heatpump_inverter_nominal_power", "0"),),
+         device=HEAT_PUMP, device_class="power", unit="kW", diagnostic=True, enabled=False),
+    Item("hp_main_pump", "Main pump", (("e", "heatpump/heatpump_main_pump", "onoff"),),
+         platform="binary_sensor", device=HEAT_PUMP, device_class="running", icon="mdi:pump"),
+    Item("hp_ext_pump", "External pump", (("e", "heatpump/heatpump_ext_pump", "onoff"),),
+         platform="binary_sensor", device=HEAT_PUMP, device_class="running", icon="mdi:pump"),
+    Item("flow_switch", "Flow switch", (("e", "heatpump/heatpump_flow_switch", "0"),),
+         platform="binary_sensor", device=HEAT_PUMP, on_values=frozenset({"closed", "on"}),
+         diagnostic=True, icon="mdi:water-check"),
+    Item("three_way_valve", "3-way valve", (("e", "heatpump/heatpump_3way_valve_dhw_heat", "0"),),
+         device=HEAT_PUMP, device_class="enum", enum={"dhw": "dhw", "heat": "heat"}, icon="mdi:valve"),
+    Item("shutoff_protection", "Shut-off protection", (("e", "heatpump/heatpump_shutoff_protection", "onoff"),),
+         platform="binary_sensor", device=HEAT_PUMP, device_class="problem", diagnostic=True),
+    Item("hp_anode", "Anode fault", (("e", "heatpump/heatpump_anode", "onoff"),),
+         platform="binary_sensor", device=HEAT_PUMP, device_class="problem", diagnostic=True, enabled=False),
+
+    # ------------------------------------------------------- energy manager: temperatures
+    Item("outdoor_temp", "Outdoor temperature", (("e", "energymgr/ext_temp", "0"),),
+         device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("system_flow_temp", "System flow temperature", (("e", "energymgr/system_flow_temp", "temp"),),
+         device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("flow_setpoint", "Flow setpoint", (("e", "energymgr/hybrid_LWT_setpoint", "0"),),
+         device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("dhw_tank_temp", "DHW tank temperature",
+         (("e", "energymgr/dhw_tank_temp", "temp"), ("e", "energymgr/dhw_store_temp", "0")),
+         device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("buffer_upper_temp", "Buffer upper temperature", (("e", "energymgr/buffer_upper_temp", "temp"),),
+         device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("buffer_lower_temp", "Buffer lower temperature", (("e", "energymgr/buffer_lower_temp", "temp"),),
+         device_class=T, unit=C, state_class=MEAS, precision=1),
+    Item("ch_pressure", "Heating circuit pressure", (("e", "energymgr/ch_pressure", "pressure"),),
+         device_class="pressure", unit="bar", state_class=MEAS, precision=1),
+
+    # ------------------------------------------------------- energy manager: energy and hours
+    Item("ch_electric_energy", "Heating electric energy", (("e", "energymgr/ch_electric_energy", "energy"),),
+         device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1),
+    Item("dhw_electric_energy", "DHW electric energy", (("e", "energymgr/dhw_electric_energy", "energy"),),
+         device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1),
+    Item("cooling_electric_energy", "Cooling electric energy", (("e", "energymgr/cooling_electric_energy", "energy"),),
+         device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1, enabled=False),
+    Item("heating_hours", "Heating hours", (("e", "energymgr/hp_mode_hours", "heating"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("dhw_hours", "DHW hours", (("e", "energymgr/hp_mode_hours", "dhw"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("cooling_hours", "Cooling hours", (("e", "energymgr/hp_mode_hours", "cooling"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True, enabled=False),
+    Item("buffer_charge_hours", "Buffer charge hours", (("e", "energymgr/buffer_charge_hours", "heating"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("backup_heater1_hours", "Backup heater 1 hours", (("e", "energymgr/heater_hours", "heater1"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("backup_heater2_hours", "Backup heater 2 hours", (("e", "energymgr/heater_hours", "heater2"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+
+    # ------------------------------------------------------- energy manager: state
+    Item("em_state", "Energy manager state", (("b", "hp_state", "c94b_dec"),),
+         kind=HP_STATE, device_class="enum", icon="mdi:state-machine"),
+    Item("backup_heater1", "Backup heater 1",
+         (("e", "energymgr/heater1_status", "status"), ("e", "energymgr/sensys_outputs", "backup_heater1_onoff")),
+         platform="binary_sensor", device_class="heat", icon="mdi:radiator"),
+    Item("tank_heater", "DHW tank heater", (("e", "energymgr/sensys_outputs", "tank_heater_onoff"),),
+         platform="binary_sensor", device_class="heat", icon="mdi:water-boiler"),
+    Item("main_pump", "Primary pump", (("e", "energymgr/sensys_hydraulics", "main_pump_onoff"),),
+         platform="binary_sensor", device_class="running", icon="mdi:pump"),
+    Item("pump2", "Secondary pump", (("e", "energymgr/sensys_hydraulics", "pump2_onoff"),),
+         platform="binary_sensor", device_class="running", icon="mdi:pump"),
+    Item("dhw_valve", "DHW diverter valve", (("e", "energymgr/sensys_hydraulics", "dhw_valve"),),
+         device_class="enum", enum={"dhw": "dhw", "heat": "heat"}, icon="mdi:valve"),
+    Item("heating_active", "Heating", (("e", "energymgr/heating_status", "onoff"),),
+         platform="binary_sensor", icon="mdi:radiator"),
+    Item("dhw_active", "Domestic hot water", (("e", "energymgr/dhw_status", "onoff"),),
+         platform="binary_sensor", icon="mdi:water-boiler"),
+    Item("cooling_active", "Cooling", (("e", "energymgr/cooling_status", "onoff"),),
+         platform="binary_sensor", icon="mdi:snowflake", enabled=False),
+    Item("quiet_mode_enabled", "Quiet mode enabled", (("e", "energymgr/quiet_mode", "value"),),
+         platform="binary_sensor", icon="mdi:volume-off"),
+    Item("quiet_mode_active", "Quiet mode active", (("b", "quiet", "lo"),),
+         platform="binary_sensor", kind=QUIET_ACTIVE, icon="mdi:volume-off"),
+    Item("quiet_start", "Quiet mode start", (("e", "energymgr/quiet_start", ""),),
+         kind=HHMM, icon="mdi:clock-start"),
+    Item("quiet_end", "Quiet mode end", (("e", "energymgr/quiet_end", ""),),
+         kind=HHMM, icon="mdi:clock-end"),
+    Item("holiday", "Holiday mode", (("b", "2071", "raw"),),
+         platform="binary_sensor", kind=HOLIDAY, icon="mdi:airplane", attrs=(("beigas", "until"),)),
+    Item("active_error", "Active error", (("b", "casted_error", ""),),
+         kind=ACTIVE_ERRORS, icon="mdi:alert-octagon-outline"),
+    Item("em_current_error", "Current error", (("e", "energymgr/error", "error_code"),),
+         icon="mdi:alert-circle-outline", diagnostic=True),
+    Item("em_last_error", "Last error (history)", (("e", "energymgr/error_hist_0", ""),),
+         kind=ERROR_HIST, diagnostic=True, icon="mdi:alert-circle-outline"),
+    Item("em_firmware", "Firmware version", (("e", "energymgr/sw_version", ""),),
+         kind=VERSION, diagnostic=True, icon="mdi:chip"),
+    Item("sensys_clock_offset", "Sensys clock offset", (("b", "clock", "v"),),
+         device_class="duration", unit="s", state_class=MEAS, diagnostic=True),
+
+    # ------------------------------------------------------- buffer tank
+    Item("buffer_status", "Buffer status", (("e", "energymgr/buffer_status", "status"),),
+         device_class="enum", enum=_ident(BUFFER_STATES), icon="mdi:storage-tank"),
+    Item("buffer_setpoint_in_effect", "Buffer setpoint in effect", (("b", "649f", "v"),),
+         device_class=T, unit=C, precision=1),
+    Item("buffer_setpoint_level", "Buffer setpoint level", (("b", "d99c", "raw"),),
+         device_class="enum", enum={"1": "reduced", "2": "comfort"}, icon="mdi:calendar-clock"),
+    Item("buffer_comfort_setpoint", "Buffer comfort setpoint",
+         (("e", "energymgr/buffer_heat_setpoint", "value"), ("e", "energymgr/buffer_comfort_confirm", "value")),
+         device_class=T, unit=C, precision=1, attrs=MINMAX),
+    Item("buffer_eco_setpoint", "Buffer eco setpoint",
+         (("e", "energymgr/buffer_eco_setpoint", "value"), ("e", "energymgr/buffer_eco_confirm", "value")),
+         device_class=T, unit=C, precision=1, attrs=MINMAX),
+    Item("buffer_hysteresis", "Buffer hysteresis", (("e", "energymgr/buffer_hysteresis", "hysteresis"),),
+         device_class="temperature_delta", unit=C, precision=1, diagnostic=True),
+    Item("buffer_control_mode", "Buffer control mode", (("e", "energymgr/buffer_control_mode", "value"),),
+         device_class="enum", enum={"fixed": "fixed", "time_based": "time_based", "other": "other"},
+         diagnostic=True),
+
+    # ------------------------------------------------------- domestic hot water
+    Item("dhw_comfort_temp", "DHW comfort temperature",
+         (("e", "energymgr/dhw_comfort_temp", "0"), ("e", "energymgr/dhw_info_3", "dhw_comfort_temp")),
+         device_class=T, unit=C, precision=1),
+    Item("dhw_reduced_temp", "DHW reduced temperature",
+         (("e", "energymgr/dhw_economy_temp", "0"), ("e", "energymgr/dhw_info_3", "dhw_reduced_temp")),
+         device_class=T, unit=C, precision=1),
+    Item("dhw_target_now", "DHW current target",
+         (("e", "energymgr/dhw_current_target_temp", "0"), ("b", "6147", "v")),
+         device_class=T, unit=C, precision=1),
+    Item("dhw_program_level", "DHW program level", (("b", "d746", "raw"),),
+         device_class="enum", enum={"1": "eco", "2": "comfort"}, icon="mdi:water-boiler-auto"),
+    Item("dhw_comfort_function", "DHW comfort function", (("b", "c028", "raw"),),
+         device_class="enum", enum={"0": "off", "1": "by_program", "2": "always"}, icon="mdi:water-boiler"),
+    Item("dhw_boost", "DHW boost", (("e", "energymgr/dhw_boost_notify", "value"),),
+         platform="binary_sensor", icon="mdi:rocket-launch"),
+    Item("thermal_cleanse", "Thermal cleanse function", (("e", "energymgr/dhw_thermal_cleansing_mode", "onoff"),),
+         platform="binary_sensor", icon="mdi:bacteria-outline", diagnostic=True),
+    Item("thermal_cleanse_start", "Thermal cleanse start", (("b", "7e2b", "v"),),
+         icon="mdi:clock-outline", diagnostic=True),
+    Item("thermal_cleanse_temp", "Thermal cleanse temperature", (("b", "7d26", "v"),),
+         device_class=T, unit=C, precision=1, diagnostic=True),
+
+    # ------------------------------------------------------- unknown / not fully decoded
+    Item("probe_6213", "Probe 6213 (unconfirmed)", (("e", "energymgr/probe_6213", "temp"),),
+         device_class=T, unit=C, state_class=MEAS, precision=1, diagnostic=True, enabled=False),
+    Item("counter_4ada", "Counter 4ada (unconfirmed)", (("e", "energymgr/counter_4ada", "value"),),
+         state_class=MEAS, diagnostic=True, enabled=False),
+    Item("counter_4cda", "Counter 4cda (unconfirmed)", (("e", "energymgr/counter_4cda", "value"),),
+         state_class=MEAS, diagnostic=True, enabled=False),
+    Item("value_4bfd", "4bfd heat sources (unconfirmed)", (("b", "hp_state", "v_4bfd"),),
+         diagnostic=True, enabled=False),
+
+    # ------------------------------------------------------- gateway
+    Item("gateway_wifi_state", "Wi-Fi state", (("e", "gateway/gateway_wifi_state", "0"),),
+         device=GATEWAY, diagnostic=True, icon="mdi:wifi"),
+    Item("gateway_internet_time", "Internet time", (("e", "gateway/gateway_ntp", "onoff"),),
+         platform="binary_sensor", device=GATEWAY, diagnostic=True, icon="mdi:clock-check-outline"),
+    Item("gateway_weather_temp", "Internet outdoor temperature", (("e", "gateway/online_weather", "temp"),),
+         device=GATEWAY, device_class=T, unit=C, state_class=MEAS, precision=1, diagnostic=True,
+         enabled=False, invalid=(3276.7, -3276.8)),
+]
+
+# ------------------------------------------------------------------ zones 1..3
+_ZONE = [
+    # (key suffix, English name, decoder ID per zone, extra kwargs)
+    ("comfort_temp", "comfort temperature", ("6271", "6272", "6273"), {"device_class": T, "unit": C, "precision": 1}),
+    ("reduced_temp", "reduced temperature", ("6371", "6372", "6373"), {"device_class": T, "unit": C, "precision": 1}),
+    ("room_target", "current room target", ("6996", "6a96", "6b96"), {"device_class": T, "unit": C, "precision": 1}),
+    ("flow_target", "flow target", ("6197", "6297", "6397"),
+     {"device_class": T, "unit": C, "precision": 1, "state_class": MEAS}),
+    ("heat_request", "heat request", ("0191", "0291", "0391"), {"platform": "binary_sensor", "icon": "mdi:fire-circle"}),
+    ("mode", "mode", ("c679", "c67a", "c67b"),
+     {"device_class": "enum", "enum": {"0": "off", "2": "heat", "3": "auto"}, "icon": "mdi:calendar-clock"}),
+    ("curve_offset", "heating curve offset", ("6471", "6472", "6473"),
+     {"device_class": "temperature_delta", "unit": C, "precision": 1}),
+    ("curve_slope", "heating curve slope", ("6a71", "6a72", "6a73"), {"precision": 2, "icon": "mdi:chart-line"}),
+    ("fixed_flow", "fixed flow temperature", ("6571", "6572", "6573"),
+     {"device_class": T, "unit": C, "precision": 1, "diagnostic": True}),
+    ("flow_max", "maximum flow temperature", ("6071", "6072", "6073"),
+     {"device_class": T, "unit": C, "precision": 1, "diagnostic": True}),
+    ("flow_min", "minimum flow temperature", ("6171", "6172", "6173"),
+     {"device_class": T, "unit": C, "precision": 1, "diagnostic": True}),
+    ("temp_range", "temperature range", ("0081", "0082", "0083"),
+     {"device_class": "enum", "enum": {"0": "low", "1": "high"}, "diagnostic": True}),
+    ("thermoregulation", "thermoregulation type", ("c079", "c07a", "c07b"), {"diagnostic": True, "enabled": False}),
+    ("room_influence", "room influence", ("c279", "c27a", "c27b"), {"diagnostic": True, "enabled": False}),
+    ("heat_request_mode", "heat request mode", ("ce79", "ce7a", "ce7b"), {"diagnostic": True, "enabled": False}),
+    ("auto_winter", "automatic winter mode", ("0781", "0782", "0783"),
+     {"platform": "binary_sensor", "diagnostic": True, "enabled": False}),
+    ("auto_winter_threshold", "winter mode threshold", ("7971", "7972", "7973"),
+     {"device_class": T, "unit": C, "precision": 1, "diagnostic": True, "enabled": False}),
+]
+
+for _z in (1, 2, 3):
+    for _suffix, _name, _ids, _kw in _ZONE:
+        _src = (("b", _ids[_z - 1], "raw" if ("enum" in _kw or _kw.get("platform") == "binary_sensor") else "v"),)
+        ITEMS.append(Item(f"z{_z}_{_suffix}", f"Zone {_z} {_name}", _src, zone=_z, **_kw))
+
+ITEMS.append(Item("frost_protection_temp", "Zone frost protection temperature", (("b", "6426", "v"),),
+                  device_class=T, unit=C, precision=1, diagnostic=True))
+
+BY_KEY: dict[str, Item] = {i.key: i for i in ITEMS}
+if len(BY_KEY) != len(ITEMS):  # pragma: no cover - guarded by tests too
+    raise ValueError("duplicate catalogue key")

@@ -1,0 +1,93 @@
+# Home Assistant integration (HACS, read-only)
+
+`custom_components/nimbus_flex` is a Home Assistant integration that turns the MQTT
+messages of ebusd and of the BridgeNet decoder (`decoder/bn.py`) into ready-made
+entities with units, device classes, state classes and English names.
+
+**It only reads.** It subscribes to MQTT topics and never publishes anything, so it
+cannot change the heat pump and it adds no traffic on the eBUS. Writes stay with the
+scripts and automations in `homeassistant/`.
+
+## What you need
+
+- ebusd connected to the Nimbus bus, with the message definitions from `ebusd/` and
+  MQTT JSON output: `--mqttjson` (see `ebusd/docker_run_ebusd.sh`).
+- The Home Assistant MQTT integration, connected to the same broker.
+- Optional but recommended: `decoder/bn.py`. It runs next to ebusd because it reads
+  ebusd's raw log file, and it publishes zone settings, the energy manager state,
+  live errors, holiday and quiet mode under `nimbus_bn/...`. Without it the
+  integration still works, with fewer entities.
+
+The decoder stays a separate service on purpose: it needs the raw log file
+(`--lograwdata`), which is on the ebusd host and is not reachable from a Home
+Assistant OS installation.
+
+## Install with HACS
+
+1. HACS → three dots → **Custom repositories** → add
+   `https://github.com/gatisvil/nimbus-flex-ebusd`, type **Integration**.
+2. Install **Ariston Nimbus Flex (ebusd)** and restart Home Assistant.
+3. Settings → Devices & services → **Add integration** → *Ariston Nimbus Flex (ebusd)*.
+4. Enter the ebusd topic prefix (`ebusd`), the decoder prefix (`nimbus_bn`) and the
+   number of heating zones you use (1–3). These can be changed later under
+   **Configure**.
+
+Manual install: copy `custom_components/nimbus_flex` to `<config>/custom_components/`
+and restart.
+
+## Entities
+
+The integration creates up to three devices: **Nimbus heat pump**, **Nimbus energy
+manager** and **Nimbus gateway**. An entity appears only after its MQTT topic has been
+received at least once (ebusd and the decoder publish retained values, so this is
+usually immediate). Messages that your ebusd configuration does not have never show
+up as unavailable entities.
+
+| Group | Examples |
+|---|---|
+| Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error |
+| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error |
+| Energy | heating, DHW and cooling electric energy (kWh, `total_increasing`, usable in the Energy dashboard) |
+| Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
+| DHW | comfort / reduced temperature, current target, program level, comfort function, boost, thermal cleanse |
+| Zones 1–3 | comfort / reduced temperature, current room target, flow target, heat request, mode, heating curve offset and slope, flow limits |
+
+The full list, with the MQTT topic and field of every entity, is in
+`custom_components/nimbus_flex/catalog.py`. Values marked *unconfirmed* in the
+register reference are created **disabled** (enable them under the entity settings if
+you want them). Diagnostic values are in the *Diagnostic* section of each device.
+
+Things to know:
+
+- Values that ebusd reads passively from the Ariston gateway's own polls (lines with
+  source `7f` in `ebusd/nimbus_local.csv`, for example system flow temperature, DHW
+  tank temperature, compressor frequency and electric power) stop updating when the
+  gateway is offline or its cloud connection is blocked.
+- Entities using ebusd become unavailable when `ebusd/global/running` is `false`;
+  entities using the decoder become unavailable when `nimbus_bn/status` is `offline`.
+- Enum values that are not in the known list are shown as *unknown*; the decoder raw
+  value is kept in the `raw` attribute where there is one.
+
+## Duplicate entities
+
+ebusd (`--mqttint=/config/mqtt-hassio.cfg`) and `bn.py` also publish Home Assistant
+MQTT discovery. Once the integration works you can:
+
+- start `bn.py` with `BN_HA_DISCOVERY=0`, then delete the *Nimbus BridgeNet decoder*
+  MQTT device in Home Assistant;
+- disable or delete the MQTT devices that ebusd created, or keep them for raw values
+  the integration does not cover.
+
+Dashboards and automations that use the old MQTT entity IDs have to be pointed at the
+new entities first.
+
+## Development
+
+- `python3 tools/gen_strings.py` regenerates `strings.json` and `translations/en.json`
+  from the catalogue. Run it after changing `catalog.py`; a test fails if they differ.
+- Tests: `pip install -r requirements_test.txt && python -m pytest`. They load a real
+  MQTT snapshot from this installation (`tests/fixtures/mqtt_snapshot.json`).
+- GitHub Actions run hassfest, the HACS validation and the tests on every pull request.
+
+To add another language, copy `translations/en.json` to `translations/<code>.json`
+and translate the values (keys stay the same).
