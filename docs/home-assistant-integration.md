@@ -1,12 +1,13 @@
-# Home Assistant integration (HACS, read-only)
+# Home Assistant integration (HACS)
 
 `custom_components/nimbus_flex` is a Home Assistant integration that turns the MQTT
 messages of ebusd and of the BridgeNet decoder (`decoder/bn.py`) into ready-made
 entities with units, device classes, state classes and English names.
 
-**It only reads.** It subscribes to MQTT topics and never publishes anything, so it
-cannot change the heat pump and it adds no traffic on the eBUS. Writes stay with the
-scripts and automations in `homeassistant/`.
+**By default it only reads.** It subscribes to MQTT topics and publishes nothing, so it
+cannot change the heat pump and adds no traffic on the eBUS. Controls that write
+settings are added only when you turn on **Enable writes** in the options (see
+[Writes](#writes)).
 
 ## What you need
 
@@ -28,9 +29,9 @@ Assistant OS installation.
    `https://github.com/gatisvil/nimbus-flex-ebusd`, type **Integration**.
 2. Install **Ariston Nimbus Flex (ebusd)** and restart Home Assistant.
 3. Settings → Devices & services → **Add integration** → *Ariston Nimbus Flex (ebusd)*.
-4. Enter the ebusd topic prefix (`ebusd`), the decoder prefix (`nimbus_bn`) and the
-   number of heating zones you use (1–3). These can be changed later under
-   **Configure**.
+4. Enter the ebusd topic prefix (`ebusd`), the decoder prefix (`nimbus_bn`), the
+   number of heating zones you use (1–3) and whether writes are enabled. These can be
+   changed later under **Configure**.
 
 Manual install: copy `custom_components/nimbus_flex` to `<config>/custom_components/`
 and restart.
@@ -68,6 +69,50 @@ Things to know:
 - Enum values that are not in the known list are shown as *unknown*; the decoder raw
   value is kept in the `raw` attribute where there is one.
 
+## Writes
+
+With **Enable writes** on, these controls are added. Each one sends the same ebusd
+write as the scripts and helpers in `homeassistant/`, and all of them were tested on
+site with the Sensys display checked:
+
+| Control | Type | ebusd write (`<prefix>/.../set`) | Limits |
+|---|---|---|---|
+| DHW comfort / reduced temperature | number | `energymgr/dhw_comfort_temp`, `energymgr/dhw_economy_temp` | 35–65 / 35–58 °C, 1 °C |
+| DHW comfort function | select | `energymgr/dhw_comfort_mode` | off / by time program / always on |
+| DHW boost | switch | `energymgr/dhw_boost_set` | |
+| Buffer comfort / eco setpoint | number | `energymgr/buffer_comfort_set`, `energymgr/buffer_eco_set` | 20–70 / 20–38 °C, narrowed to the min/max the energy manager reports |
+| Zone 1 mode | select | `energymgr/z1_mode_set` | heat (constant) / auto (time program) |
+| Zone 1 heating curve offset | number | `energymgr/z1_heat_offset` | −7…+7 °C, narrowed to the reported limits |
+| Quiet mode | switch | `energymgr/quiet_mode_set` | |
+| Quiet mode start / end | time | `energymgr/quiet_start_set`, `energymgr/quiet_end_set` | minutes rounded down to 15 |
+| Thermal cleanse start | time | `energymgr/cleanse_start_set` | minutes rounded down to 15 |
+| Holiday until | datetime | `energymgr/holiday_set` (`away;...`) | at least 10 min ahead |
+| End holiday | button | `energymgr/holiday_set` (`home;0;0;0;0;0;0`) | |
+
+Protection, because the energy manager keeps settings in EEPROM:
+
+- nothing is sent when the new value equals the current one;
+- the same setting can be written at most once every 5 s and 12 times per rolling
+  hour; further writes are refused with an error;
+- ebusd answers each write on the topic without `/set`; on `ERR` (for example
+  *arbitration lost*) the write is repeated once after 3 s, then given up with a
+  warning in the log;
+- controls are unavailable while `ebusd/global/running` is `false`.
+
+After a write the control shows the new value at once; the real value follows when the
+energy manager confirms or broadcasts it.
+
+The writes need the `w` lines of `ebusd/nimbus_local.csv` (and `dhw_comfort_temp`,
+`dhw_economy_temp`, `dhw_comfort_mode`, `z1_heat_offset` from `ariston.csv`). Never
+change compressor, defrost, protection or service parameters; the integration has no
+controls for them.
+
+Because the controls are ordinary entities, users without admin rights can use them;
+the `nimbus_ebus_write` event bridge is not needed for them.
+
+Not yet in the integration: weekly schedules (`2051`) and the Sensys clock sync
+(`2070`). Keep the scripts and the automation from `homeassistant/` for those.
+
 ## Duplicate entities
 
 ebusd (`--mqttint=/config/mqtt-hassio.cfg`) and `bn.py` also publish Home Assistant
@@ -79,7 +124,8 @@ MQTT discovery. Once the integration works you can:
   the integration does not cover.
 
 Dashboards and automations that use the old MQTT entity IDs have to be pointed at the
-new entities first.
+new entities first. With writes enabled, the template helpers that wrote through
+`nimbus_ebus_write` or `mqtt.publish` can be retired the same way.
 
 ## Development
 

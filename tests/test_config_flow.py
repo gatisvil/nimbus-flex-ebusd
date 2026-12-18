@@ -17,7 +17,12 @@ async def test_user_flow(hass: HomeAssistant, mqtt_mock) -> None:
         result["flow_id"], {"ebusd_prefix": "/ebusd/", "decoder_prefix": "nimbus_bn", "zones": 2}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {"ebusd_prefix": "ebusd", "decoder_prefix": "nimbus_bn", "zones": 2}
+    assert result["data"] == {
+        "ebusd_prefix": "ebusd",
+        "decoder_prefix": "nimbus_bn",
+        "zones": 2,
+        "enable_writes": False,
+    }
     assert result["result"].unique_id == "ebusd"
 
 

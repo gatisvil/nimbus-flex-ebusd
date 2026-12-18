@@ -362,3 +362,97 @@ ITEMS.append(Item("frost_protection_temp", "Zone frost protection temperature", 
 BY_KEY: dict[str, Item] = {i.key: i for i in ITEMS}
 if len(BY_KEY) != len(ITEMS):  # pragma: no cover - guarded by tests too
     raise ValueError("duplicate catalogue key")
+
+
+# ------------------------------------------------------------------ controls (writes)
+# Created only when writes are enabled in the integration options. Every write goes to
+# <ebusd prefix>/<write>/set, the same topics the Home Assistant scripts and helpers in
+# homeassistant/ use. Only writes that were tested on site are listed.
+
+
+@dataclass(frozen=True)
+class Control:
+    """One writable Home Assistant entity."""
+
+    key: str
+    name: str
+    platform: str  # number | select | switch | time | datetime | button
+    write: str  # "<circuit>/<message>" of the ebusd write definition
+    state: Item | None = None  # how the current value is read (not an entity of its own)
+    min: float | None = None
+    max: float | None = None
+    step: float = 1
+    unit: str | None = None
+    # select: option -> ebusd payload; options are translated in strings.json
+    payloads: dict[str, str] | None = None
+    # time: minutes are rounded down to this step before writing
+    minute_step: int = 1
+    # number: take tighter limits from the min/max attributes of the read value
+    reported_limits: bool = False
+    zone: int | None = None
+    icon: str | None = None
+    device: str = ENERGY_MANAGER
+
+    @property
+    def options(self) -> list[str] | None:
+        return list(self.payloads) if self.payloads else None
+
+
+def _state(key: str, sources: tuple[tuple[str, str, str], ...], **kw) -> Item:
+    return Item(f"{key}_state", key, sources, **kw)
+
+
+DHW_MODE_ENUM = {
+    "0": "off", "1": "by_program", "2": "always",
+    "off": "off", "timed": "by_program", "always_on": "always",
+}
+ZONE_MODE_ENUM = {"2": "heat", "3": "auto", "heat": "heat", "auto": "auto"}
+
+CONTROLS: list[Control] = [
+    Control("set_dhw_comfort_temp", "DHW comfort temperature setting", "number", "energymgr/dhw_comfort_temp",
+            _state("set_dhw_comfort_temp", BY_KEY["dhw_comfort_temp"].sources, unit=C),
+            min=35, max=65, unit=C, icon="mdi:water-thermometer"),
+    Control("set_dhw_reduced_temp", "DHW reduced temperature setting", "number", "energymgr/dhw_economy_temp",
+            _state("set_dhw_reduced_temp", BY_KEY["dhw_reduced_temp"].sources, unit=C),
+            min=35, max=58, unit=C, icon="mdi:water-thermometer-outline"),
+    Control("set_dhw_comfort_function", "DHW comfort function setting", "select", "energymgr/dhw_comfort_mode",
+            _state("set_dhw_comfort_function",
+                   (("e", "energymgr/dhw_comfort_mode", "0"), ("b", "c028", "raw")), enum=DHW_MODE_ENUM),
+            payloads={"off": "off", "by_program": "timed", "always": "always_on"}, icon="mdi:water-boiler"),
+    Control("set_dhw_boost", "DHW boost setting", "switch", "energymgr/dhw_boost_set",
+            _state("set_dhw_boost", BY_KEY["dhw_boost"].sources, platform="binary_sensor"),
+            icon="mdi:rocket-launch"),
+    Control("set_buffer_comfort", "Buffer comfort setpoint setting", "number", "energymgr/buffer_comfort_set",
+            _state("set_buffer_comfort", BY_KEY["buffer_comfort_setpoint"].sources, unit=C, attrs=MINMAX),
+            min=20, max=70, unit=C, reported_limits=True, icon="mdi:storage-tank"),
+    Control("set_buffer_eco", "Buffer eco setpoint setting", "number", "energymgr/buffer_eco_set",
+            _state("set_buffer_eco", BY_KEY["buffer_eco_setpoint"].sources, unit=C, attrs=MINMAX),
+            min=20, max=38, unit=C, reported_limits=True, icon="mdi:storage-tank-outline"),
+    Control("set_quiet_mode", "Quiet mode setting", "switch", "energymgr/quiet_mode_set",
+            _state("set_quiet_mode", BY_KEY["quiet_mode_enabled"].sources, platform="binary_sensor"),
+            icon="mdi:volume-off"),
+    Control("set_quiet_start", "Quiet mode start setting", "time", "energymgr/quiet_start_set",
+            _state("set_quiet_start", BY_KEY["quiet_start"].sources, kind=HHMM), minute_step=15,
+            icon="mdi:clock-start"),
+    Control("set_quiet_end", "Quiet mode end setting", "time", "energymgr/quiet_end_set",
+            _state("set_quiet_end", BY_KEY["quiet_end"].sources, kind=HHMM), minute_step=15,
+            icon="mdi:clock-end"),
+    Control("set_thermal_cleanse_start", "Thermal cleanse start setting", "time", "energymgr/cleanse_start_set",
+            _state("set_thermal_cleanse_start", BY_KEY["thermal_cleanse_start"].sources), minute_step=15,
+            icon="mdi:bacteria-outline"),
+    Control("set_holiday_until", "Holiday until", "datetime", "energymgr/holiday_set",
+            _state("set_holiday_until", (("b", "2071", "beigas"),)), icon="mdi:airplane-takeoff"),
+    Control("end_holiday", "End holiday", "button", "energymgr/holiday_set", icon="mdi:home-import-outline"),
+    Control("set_z1_mode", "Zone 1 mode setting", "select", "energymgr/z1_mode_set",
+            _state("set_z1_mode", (("b", "c679", "raw"),), enum=ZONE_MODE_ENUM),
+            payloads={"heat": "heat", "auto": "auto"}, zone=1, icon="mdi:calendar-clock"),
+    Control("set_z1_curve_offset", "Zone 1 heating curve offset setting", "number", "energymgr/z1_heat_offset",
+            _state("set_z1_curve_offset",
+                   (("e", "energymgr/z1_heat_offset_200e", "value"), ("e", "energymgr/z1_offset_confirm", "value"),
+                    ("b", "6471", "v")), unit=C, attrs=MINMAX),
+            min=-7, max=7, unit=C, reported_limits=True, zone=1, icon="mdi:chart-bell-curve"),
+]
+
+CONTROL_KEYS = {c.key for c in CONTROLS}
+if CONTROL_KEYS & set(BY_KEY) or len(CONTROL_KEYS) != len(CONTROLS):  # pragma: no cover
+    raise ValueError("duplicate control key")

@@ -12,12 +12,14 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from .const import (
     CONF_DECODER_PREFIX,
     CONF_EBUSD_PREFIX,
+    CONF_WRITES,
     CONF_ZONES,
     DEFAULT_DECODER_PREFIX,
     DEFAULT_EBUSD_PREFIX,
     DEFAULT_ZONES,
     DOMAIN,
     PLATFORMS,
+    WRITE_PLATFORMS,
 )
 from .hub import NimbusHub
 
@@ -36,13 +38,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         conf.get(CONF_EBUSD_PREFIX, DEFAULT_EBUSD_PREFIX),
         conf.get(CONF_DECODER_PREFIX, DEFAULT_DECODER_PREFIX),
         int(conf.get(CONF_ZONES, DEFAULT_ZONES)),
+        bool(conf.get(CONF_WRITES, False)),
     )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, _platforms(hub))
+    hub.add_controls()
     await hub.async_start()
     entry.async_on_unload(hub.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
+
+
+def _platforms(hub: NimbusHub) -> list[str]:
+    return PLATFORMS + WRITE_PLATFORMS if hub.writes else PLATFORMS
 
 
 async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -51,7 +59,8 @@ async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    hub = hass.data[DOMAIN][entry.entry_id]
+    ok = await hass.config_entries.async_unload_platforms(entry, _platforms(hub))
     if ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return ok
