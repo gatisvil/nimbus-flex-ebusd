@@ -16,6 +16,10 @@ class NimbusEndHoliday(NimbusControlEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self._write("home;0;0;0;0;0;0")
+        # the decoder reports the end again only with the next 2071 broadcast
+        until = self.hub.entities.get("set_holiday_until_state")
+        if until is not None and until.hass is not None:
+            until.clear_value()
 
 
 async def async_setup_entry(

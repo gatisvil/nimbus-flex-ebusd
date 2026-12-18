@@ -7,7 +7,7 @@ import json
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import async_fire_mqtt_message
+from pytest_homeassistant_custom_component.common import async_fire_mqtt_message, async_fire_time_changed
 
 from custom_components.nimbus_flex.const import DOMAIN
 
@@ -125,3 +125,38 @@ async def test_unload(hass: HomeAssistant, setup_entry, snapshot) -> None:
     assert await hass.config_entries.async_unload(setup_entry.entry_id)
     await hass.async_block_till_done()
     assert DOMAIN not in hass.data or setup_entry.entry_id not in hass.data[DOMAIN]
+
+
+async def test_added_reads(hass: HomeAssistant, setup_entry, snapshot, freezer) -> None:
+    """Values added after the first live comparison (schedules, inputs, settings)."""
+    # Friday 15:10 local time
+    freezer.move_to("2026-12-18 13:10:00+00:00")
+    await hass.config.async_set_time_zone("Europe/Riga")
+    fire_snapshot(hass, snapshot)
+    await hass.async_block_till_done()
+    s = lambda key, p="sensor": _state(hass, setup_entry, key, p)  # noqa: E731
+
+    assert s("buffer_schedule_now").state == "comfort"
+    assert s("buffer_schedule_now").attributes["today_comfort"] == "06:00-22:00"
+    assert s("dhw_schedule_now").state == "comfort"
+    assert s("z1_schedule_now").state == "comfort"
+    assert s("em_current_error").state == "none"
+    assert s("heating_mode").state == "eco"
+    assert s("buffer_charge_mode").state == "partial"
+    assert s("thermal_cleanse_interval").state == "481.0"
+    assert s("buffer_activation", "binary_sensor").state == "on"
+    assert s("cooling_function", "binary_sensor").state == "off"
+    assert s("input_ta1", "binary_sensor").state == "on"
+
+    # the schedule level follows the clock without a new message (DHW comfort ends 20:00)
+    freezer.move_to("2026-12-18 18:00:01+00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert s("dhw_schedule_now").state == "eco"
+    assert s("buffer_schedule_now").state == "comfort"
+
+    reg = er.async_get(hass)
+    for key, platform in (("inst_unit_indoor_unit_type", "sensor"), ("em_error_history_1", "sensor"),
+                          ("input_aux2", "binary_sensor")):
+        entry = reg.async_get(reg.async_get_entity_id(platform, DOMAIN, f"{setup_entry.entry_id}_{key}"))
+        assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION

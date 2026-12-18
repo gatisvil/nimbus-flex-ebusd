@@ -52,6 +52,8 @@ up as unavailable entities.
 | Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
 | DHW | comfort / reduced temperature, current target, program level, comfort function, boost, thermal cleanse |
 | Zones 1–3 | comfort / reduced temperature, current room target, flow target, heat request, mode, heating curve offset and slope, flow limits |
+| Schedules | buffer, DHW and zone 1 *schedule now* (comfort / eco from the weekly program, today's comfort hours in an attribute) |
+| Inputs and settings | Sensys inputs TA1/TA2, AUX 1/2, HV 1/2 and AUX outputs, heating mode, hybrid status, buffer enabled, buffer charge mode, cooling function, thermal cleanse interval, error history 1–9, installer settings (`inst_*`) |
 
 The full list, with the MQTT topic and field of every entity, is in
 `custom_components/nimbus_flex/catalog.py`. Values marked *unconfirmed* in the
@@ -68,12 +70,19 @@ Things to know:
   entities using the decoder become unavailable when `nimbus_bn/status` is `offline`.
 - Enum values that are not in the known list are shown as *unknown*; the decoder raw
   value is kept in the `raw` attribute where there is one.
+- *Schedule now* is worked out from the decoder's copy of the weekly program (day `0`
+  is Sunday, 48 half-hour slots) and the Home Assistant clock, and is re-checked on
+  every full and half hour. If the Sensys clock is far off, the energy manager may
+  switch at a different moment.
+- Error history 1–9, the less used inputs and the installer settings are created
+  disabled.
 
 ## Writes
 
 With **Enable writes** on, these controls are added. Each one sends the same ebusd
 write as the scripts and helpers in `homeassistant/`, and all of them were tested on
-site with the Sensys display checked:
+site with the Sensys display checked, and all of them were tested again through the
+integration on 18.12.2026 (one step each way, confirmed by the energy manager):
 
 | Control | Type | ebusd write (`<prefix>/.../set`) | Limits |
 |---|---|---|---|
@@ -94,13 +103,26 @@ Protection, because the energy manager keeps settings in EEPROM:
 - nothing is sent when the new value equals the current one;
 - the same setting can be written at most once every 5 s and 12 times per rolling
   hour; further writes are refused with an error;
-- ebusd answers each write on the topic without `/set`; on `ERR` (for example
-  *arbitration lost*) the write is repeated once after 3 s, then given up with a
-  warning in the log;
+- writes are sent one at a time, at least 1.5 s apart, so they do not compete with
+  each other for the bus;
 - controls are unavailable while `ebusd/global/running` is `false`.
 
-After a write the control shows the new value at once; the real value follows when the
-energy manager confirms or broadcasts it.
+ebusd gives no usable answer to an MQTT write: when the write fails on the bus (for
+example *arbitration lost*, seen on site when three writes went out at once) it still
+publishes the requested value on the topic without `/set`. So the integration counts
+a write as done only when the energy manager itself reports the new value. The control
+shows the requested value at once; if the energy manager has not reported it within
+30 s, the write is sent once more, and if it is still not reported after another 30 s
+the control goes back to the reported value and a warning is logged.
+
+The energy manager reports most settings within a few seconds. Buffer comfort
+setpoint, quiet mode start / end and holiday are reported only with the next slow poll
+or broadcast, so for those the control keeps the requested value and nothing is
+resent.
+
+With the automations in `homeassistant/` still active, DHW boost also triggers the
+existing automation that raises the DHW comfort temperature to 65 °C and sets it back
+to 58 °C when the boost ends.
 
 The writes need the `w` lines of `ebusd/nimbus_local.csv` (and `dhw_comfort_temp`,
 `dhw_economy_temp`, `dhw_comfort_mode`, `z1_heat_offset` from `ariston.csv`). Never

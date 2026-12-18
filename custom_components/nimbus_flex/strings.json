@@ -104,6 +104,36 @@
       "gateway_internet_time": {
         "name": "Internet time"
       },
+      "buffer_activation": {
+        "name": "Buffer enabled"
+      },
+      "cooling_function": {
+        "name": "Cooling function"
+      },
+      "input_ta1": {
+        "name": "Room thermostat input TA1"
+      },
+      "input_ta2": {
+        "name": "Room thermostat input TA2"
+      },
+      "input_aux1": {
+        "name": "AUX 1 input"
+      },
+      "input_aux2": {
+        "name": "AUX 2 input"
+      },
+      "input_hv1": {
+        "name": "HV input 1"
+      },
+      "input_hv2": {
+        "name": "HV input 2"
+      },
+      "output_aux1": {
+        "name": "AUX 1 output"
+      },
+      "output_aux2": {
+        "name": "AUX 2 output"
+      },
       "z1_heat_request": {
         "name": "Zone 1 heat request"
       },
@@ -458,6 +488,203 @@
       },
       "gateway_weather_temp": {
         "name": "Internet outdoor temperature"
+      },
+      "buffer_schedule_now": {
+        "name": "Buffer schedule now",
+        "state": {
+          "comfort": "Comfort",
+          "eco": "Eco"
+        }
+      },
+      "dhw_schedule_now": {
+        "name": "DHW schedule now",
+        "state": {
+          "comfort": "Comfort",
+          "eco": "Eco"
+        }
+      },
+      "z1_schedule_now": {
+        "name": "Zone 1 schedule now",
+        "state": {
+          "comfort": "Comfort",
+          "eco": "Eco"
+        }
+      },
+      "heating_mode": {
+        "name": "Heating mode"
+      },
+      "hybrid_status": {
+        "name": "Hybrid status"
+      },
+      "buffer_charge_mode": {
+        "name": "Buffer charge mode",
+        "state": {
+          "not_defined": "Not defined",
+          "partial": "Partial",
+          "full": "Full"
+        }
+      },
+      "thermal_cleanse_interval": {
+        "name": "Thermal cleanse interval"
+      },
+      "heating_boost_time": {
+        "name": "Heating boost time"
+      },
+      "em_error_history_1": {
+        "name": "Error history 1"
+      },
+      "em_error_history_2": {
+        "name": "Error history 2"
+      },
+      "em_error_history_3": {
+        "name": "Error history 3"
+      },
+      "em_error_history_4": {
+        "name": "Error history 4"
+      },
+      "em_error_history_5": {
+        "name": "Error history 5"
+      },
+      "em_error_history_6": {
+        "name": "Error history 6"
+      },
+      "em_error_history_7": {
+        "name": "Error history 7"
+      },
+      "em_error_history_8": {
+        "name": "Error history 8"
+      },
+      "em_error_history_9": {
+        "name": "Error history 9"
+      },
+      "hp_error_history_1": {
+        "name": "Error history 1"
+      },
+      "hp_error_history_2": {
+        "name": "Error history 2"
+      },
+      "hp_error_history_3": {
+        "name": "Error history 3"
+      },
+      "hp_error_history_4": {
+        "name": "Error history 4"
+      },
+      "hp_error_history_5": {
+        "name": "Error history 5"
+      },
+      "hp_error_history_6": {
+        "name": "Error history 6"
+      },
+      "hp_error_history_7": {
+        "name": "Error history 7"
+      },
+      "hp_error_history_8": {
+        "name": "Error history 8"
+      },
+      "hp_error_history_9": {
+        "name": "Error history 9"
+      },
+      "inst_ch_heaters_logic": {
+        "name": "Heating backup heater logic"
+      },
+      "inst_ch_heaters_stages": {
+        "name": "Heating backup heater stages"
+      },
+      "inst_dhw_heaters_logic": {
+        "name": "DHW backup heater logic"
+      },
+      "inst_dhw_heaters_stages": {
+        "name": "DHW backup heater stages"
+      },
+      "inst_dhw_heaters_delay": {
+        "name": "DHW backup heater delay"
+      },
+      "inst_dhw_heaters_release_integral": {
+        "name": "DHW backup heater release integral"
+      },
+      "inst_dhw_heaters_tank_heater": {
+        "name": "DHW tank heater type"
+      },
+      "inst_dhw_heaters_max_charge_time": {
+        "name": "DHW maximum charge time"
+      },
+      "inst_ext_limits_boiler_off_temp": {
+        "name": "Boiler off outdoor temperature"
+      },
+      "inst_ext_limits_hp_off_ch_temp": {
+        "name": "Heat pump off for heating below"
+      },
+      "inst_ext_limits_hp_off_dhw_temp": {
+        "name": "Heat pump off for DHW below"
+      },
+      "inst_misc1_heating_mode": {
+        "name": "Installer heating mode"
+      },
+      "inst_misc1_antiblock": {
+        "name": "Pump anti-block"
+      },
+      "inst_misc2_floor_dry": {
+        "name": "Floor drying program"
+      },
+      "inst_misc2_dhw_rating": {
+        "name": "DHW rating"
+      },
+      "inst_misc2_solar_integration": {
+        "name": "Solar integration"
+      },
+      "inst_offsets_heat_lwt_offset": {
+        "name": "Heating flow offset"
+      },
+      "inst_offsets_cool_lwt_offset": {
+        "name": "Cooling flow offset"
+      },
+      "inst_offsets_pv_dhw_offset": {
+        "name": "PV DHW offset"
+      },
+      "inst_pressure_min": {
+        "name": "Minimum system pressure"
+      },
+      "inst_pressure_warning": {
+        "name": "Pressure warning level"
+      },
+      "inst_pressure_fill": {
+        "name": "Fill pressure"
+      },
+      "inst_pump_operation": {
+        "name": "Primary pump operation"
+      },
+      "inst_pump_aux_p2": {
+        "name": "Secondary pump function"
+      },
+      "inst_unit_indoor_unit_type": {
+        "name": "Indoor unit type"
+      },
+      "inst_unit_outdoor_unit_type": {
+        "name": "Outdoor unit type"
+      },
+      "inst_unit_tank_control": {
+        "name": "Tank control"
+      },
+      "inst_unit_flow_sensor_select": {
+        "name": "Flow sensor selection"
+      },
+      "inst_unit_heater_block_type": {
+        "name": "Heater block type"
+      },
+      "inst_unit_aux1_in_function": {
+        "name": "AUX 1 input function"
+      },
+      "inst_unit_aux2_in_function": {
+        "name": "AUX 2 input function"
+      },
+      "inst_tdm_hp_heater_config": {
+        "name": "Heat pump heater configuration"
+      },
+      "inst_tdm_pump_min_pwm": {
+        "name": "Pump minimum PWM"
+      },
+      "inst_tdm_pump_max_pwm": {
+        "name": "Pump maximum PWM"
       },
       "z1_comfort_temp": {
         "name": "Zone 1 comfort temperature"

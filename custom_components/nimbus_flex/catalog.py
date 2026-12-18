@@ -40,6 +40,7 @@ HP_STATE = "hp_state"  # decoder hp_state, c94b_dec -> enum
 ACTIVE_ERRORS = "active_errors"  # decoder casted_error -> codes of active errors
 HOLIDAY = "holiday"  # decoder 2071 raw hex, first byte 0 = home, 3 = away
 QUIET_ACTIVE = "quiet_active"  # decoder quiet, lo bit 0x02
+SCHEDULE = "schedule"  # decoder sched_xx week bits -> level now (re-evaluated every half hour)
 
 ON_OFF = frozenset({"on", "1", "yes", "true"})
 
@@ -90,6 +91,8 @@ class Item:
     icon: str | None = None
     # extra payload fields copied to state attributes: (field, attribute name)
     attrs: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    # state to show when the source reports no value (null), instead of unknown
+    null_as: str | None = None
 
     @property
     def options(self) -> list[str] | None:
@@ -237,7 +240,8 @@ ITEMS: list[Item] = [
          platform="binary_sensor", icon="mdi:water-boiler"),
     Item("cooling_active", "Cooling", (("e", "energymgr/cooling_status", "onoff"),),
          platform="binary_sensor", icon="mdi:snowflake", enabled=False),
-    Item("quiet_mode_enabled", "Quiet mode enabled", (("e", "energymgr/quiet_mode", "value"),),
+    Item("quiet_mode_enabled", "Quiet mode enabled",
+         (("e", "energymgr/quiet_mode", "value"), ("e", "energymgr/quiet_mode_notify", "value")),
          platform="binary_sensor", icon="mdi:volume-off"),
     Item("quiet_mode_active", "Quiet mode active", (("b", "quiet", "lo"),),
          platform="binary_sensor", kind=QUIET_ACTIVE, icon="mdi:volume-off"),
@@ -250,7 +254,7 @@ ITEMS: list[Item] = [
     Item("active_error", "Active error", (("b", "casted_error", ""),),
          kind=ACTIVE_ERRORS, icon="mdi:alert-octagon-outline"),
     Item("em_current_error", "Current error", (("e", "energymgr/error", "error_code"),),
-         icon="mdi:alert-circle-outline", diagnostic=True),
+         icon="mdi:alert-circle-outline", diagnostic=True, null_as="none"),
     Item("em_last_error", "Last error (history)", (("e", "energymgr/error_hist_0", ""),),
          kind=ERROR_HIST, diagnostic=True, icon="mdi:alert-circle-outline"),
     Item("em_firmware", "Firmware version", (("e", "energymgr/sw_version", ""),),
@@ -319,6 +323,104 @@ ITEMS: list[Item] = [
          device=GATEWAY, device_class=T, unit=C, state_class=MEAS, precision=1, diagnostic=True,
          enabled=False, invalid=(3276.7, -3276.8)),
 ]
+
+# ------------------------------------------------------------------ added after the first live comparison
+ITEMS += [
+    # current schedule level, from the decoder's copy of the weekly programs (2051)
+    Item("buffer_schedule_now", "Buffer schedule now", (("b", "sched_0f", "nedela"),), kind=SCHEDULE,
+         device_class="enum", enum={"comfort": "comfort", "eco": "eco"}, icon="mdi:calendar-clock",
+         attrs=(("sodien_komforts", "today_comfort"),)),
+    Item("dhw_schedule_now", "DHW schedule now", (("b", "sched_07", "nedela"),), kind=SCHEDULE,
+         device_class="enum", enum={"comfort": "comfort", "eco": "eco"}, icon="mdi:calendar-clock",
+         attrs=(("sodien_komforts", "today_comfort"),)),
+    Item("z1_schedule_now", "Zone 1 schedule now", (("b", "sched_01", "nedela"),), kind=SCHEDULE, zone=1,
+         device_class="enum", enum={"comfort": "comfort", "eco": "eco"}, icon="mdi:calendar-clock",
+         attrs=(("sodien_komforts", "today_comfort"),)),
+    # energy manager state from ariston.csv and other settings
+    Item("heating_mode", "Heating mode", (("e", "energymgr/heating_mode", "0"),), icon="mdi:leaf", diagnostic=True),
+    Item("hybrid_status", "Hybrid status", (("e", "energymgr/hybrid_status", "0"),),
+         icon="mdi:state-machine", diagnostic=True, enabled=False),
+    Item("buffer_activation", "Buffer enabled", (("e", "energymgr/buffer_activation", "value"),),
+         platform="binary_sensor", icon="mdi:storage-tank", diagnostic=True),
+    Item("buffer_charge_mode", "Buffer charge mode", (("b", "d12c", "raw"),), device_class="enum",
+         enum={"0": "not_defined", "1": "partial", "2": "full"}, diagnostic=True),
+    Item("cooling_function", "Cooling function", (("b", "1023", "raw"),),
+         platform="binary_sensor", icon="mdi:snowflake", diagnostic=True),
+    Item("thermal_cleanse_interval", "Thermal cleanse interval", (("b", "712b", "v"),),
+         device_class="duration", unit="h", diagnostic=True),
+    # space-heating flow setpoint boost step (ON/OFF thermoregulation only), not DHW boost
+    Item("heating_boost_time", "Heating boost time", (("b", "602b", "raw"),),
+         device_class="duration", unit="s", diagnostic=True, enabled=False),
+    # Sensys inputs and outputs
+    Item("input_ta1", "Room thermostat input TA1", (("e", "energymgr/sensys_inputs", "ta1_onoff"),),
+         platform="binary_sensor", diagnostic=True),
+    Item("input_ta2", "Room thermostat input TA2", (("e", "energymgr/sensys_inputs", "ta2_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+    Item("input_aux1", "AUX 1 input", (("e", "energymgr/sensys_inputs", "aux1_in_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+    Item("input_aux2", "AUX 2 input", (("e", "energymgr/sensys_inputs", "aux2_in_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+    Item("input_hv1", "HV input 1", (("e", "energymgr/sensys_inputs", "hv1_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+    Item("input_hv2", "HV input 2", (("e", "energymgr/sensys_inputs", "hv2_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+    Item("output_aux1", "AUX 1 output", (("e", "energymgr/sensys_outputs", "aux1_out_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+    Item("output_aux2", "AUX 2 output", (("e", "energymgr/sensys_outputs", "aux2_out_onoff"),),
+         platform="binary_sensor", diagnostic=True, enabled=False),
+]
+
+# error history entries 1..9 (entry 0 is "Last error (history)")
+for _circuit, _dev, _label in (("energymgr", ENERGY_MANAGER, "em"), ("heatpump", HEAT_PUMP, "hp")):
+    for _n in range(1, 10):
+        ITEMS.append(Item(f"{_label}_error_history_{_n}", f"Error history {_n}",
+                          (("e", f"{_circuit}/error_hist_{_n}", ""),), device=_dev, kind=ERROR_HIST,
+                          diagnostic=True, enabled=False, icon="mdi:history"))
+
+# installer settings (Sensys installer menu), read rarely; all diagnostic and disabled by default
+_INST = [
+    ("energymgr/inst_ch_heaters", "logic", "Heating backup heater logic", {}),
+    ("energymgr/inst_ch_heaters", "stages", "Heating backup heater stages", {}),
+    ("energymgr/inst_dhw_heaters", "logic", "DHW backup heater logic", {}),
+    ("energymgr/inst_dhw_heaters", "stages", "DHW backup heater stages", {}),
+    ("energymgr/inst_dhw_heaters", "delay", "DHW backup heater delay", {}),
+    ("energymgr/inst_dhw_heaters", "release_integral", "DHW backup heater release integral", {}),
+    ("energymgr/inst_dhw_heaters", "tank_heater", "DHW tank heater type", {}),
+    ("energymgr/inst_dhw_heaters", "max_charge_time", "DHW maximum charge time", {}),
+    ("energymgr/inst_ext_limits", "boiler_off_temp", "Boiler off outdoor temperature",
+     {"device_class": T, "unit": C}),
+    ("energymgr/inst_ext_limits", "hp_off_ch_temp", "Heat pump off for heating below",
+     {"device_class": T, "unit": C}),
+    ("energymgr/inst_ext_limits", "hp_off_dhw_temp", "Heat pump off for DHW below",
+     {"device_class": T, "unit": C}),
+    ("energymgr/inst_misc1", "heating_mode", "Installer heating mode", {}),
+    ("energymgr/inst_misc1", "antiblock", "Pump anti-block", {}),
+    ("energymgr/inst_misc2", "floor_dry", "Floor drying program", {}),
+    ("energymgr/inst_misc2", "dhw_rating", "DHW rating", {}),
+    ("energymgr/inst_misc2", "solar_integration", "Solar integration", {}),
+    ("energymgr/inst_offsets", "heat_lwt_offset", "Heating flow offset", {"device_class": "temperature_delta", "unit": C}),
+    ("energymgr/inst_offsets", "cool_lwt_offset", "Cooling flow offset", {"device_class": "temperature_delta", "unit": C}),
+    ("energymgr/inst_offsets", "pv_dhw_offset", "PV DHW offset", {"device_class": "temperature_delta", "unit": C}),
+    ("energymgr/inst_pressure", "min", "Minimum system pressure", {"device_class": "pressure", "unit": "bar"}),
+    ("energymgr/inst_pressure", "warning", "Pressure warning level", {"device_class": "pressure", "unit": "bar"}),
+    ("energymgr/inst_pressure", "fill", "Fill pressure", {"device_class": "pressure", "unit": "bar"}),
+    ("energymgr/inst_pump", "operation", "Primary pump operation", {}),
+    ("energymgr/inst_pump", "aux_p2", "Secondary pump function", {}),
+    ("energymgr/inst_unit", "indoor_unit_type", "Indoor unit type", {}),
+    ("energymgr/inst_unit", "outdoor_unit_type", "Outdoor unit type", {}),
+    ("energymgr/inst_unit", "tank_control", "Tank control", {}),
+    ("energymgr/inst_unit", "flow_sensor_select", "Flow sensor selection", {}),
+    ("energymgr/inst_unit", "heater_block_type", "Heater block type", {}),
+    ("energymgr/inst_unit", "aux1_in_function", "AUX 1 input function", {}),
+    ("energymgr/inst_unit", "aux2_in_function", "AUX 2 input function", {}),
+    ("heatpump/inst_tdm", "hp_heater_config", "Heat pump heater configuration", {"device": HEAT_PUMP}),
+    ("heatpump/inst_tdm", "pump_min_pwm", "Pump minimum PWM", {"device": HEAT_PUMP, "unit": "%"}),
+    ("heatpump/inst_tdm", "pump_max_pwm", "Pump maximum PWM", {"device": HEAT_PUMP, "unit": "%"}),
+]
+for _topic, _field, _name, _kw in _INST:
+    _key = "inst_" + _topic.split("/")[1].removeprefix("inst_") + "_" + _field
+    ITEMS.append(Item(_key, _name, (("e", _topic, _field),), diagnostic=True, enabled=False,
+                      icon=_kw.pop("icon", "mdi:cog-outline"), **_kw))
 
 # ------------------------------------------------------------------ zones 1..3
 _ZONE = [
@@ -392,6 +494,9 @@ class Control:
     zone: int | None = None
     icon: str | None = None
     device: str = ENERGY_MANAGER
+    # the energy manager reports the new value within seconds (see WRITE_CONFIRM_TIMEOUT);
+    # False where it only shows up with the next slow poll or broadcast
+    confirm: bool = True
 
     @property
     def options(self) -> list[str] | None:
@@ -424,7 +529,7 @@ CONTROLS: list[Control] = [
             icon="mdi:rocket-launch"),
     Control("set_buffer_comfort", "Buffer comfort setpoint setting", "number", "energymgr/buffer_comfort_set",
             _state("set_buffer_comfort", BY_KEY["buffer_comfort_setpoint"].sources, unit=C, attrs=MINMAX),
-            min=20, max=70, unit=C, reported_limits=True, icon="mdi:storage-tank"),
+            min=20, max=70, unit=C, reported_limits=True, icon="mdi:storage-tank", confirm=False),
     Control("set_buffer_eco", "Buffer eco setpoint setting", "number", "energymgr/buffer_eco_set",
             _state("set_buffer_eco", BY_KEY["buffer_eco_setpoint"].sources, unit=C, attrs=MINMAX),
             min=20, max=38, unit=C, reported_limits=True, icon="mdi:storage-tank-outline"),
@@ -433,15 +538,16 @@ CONTROLS: list[Control] = [
             icon="mdi:volume-off"),
     Control("set_quiet_start", "Quiet mode start setting", "time", "energymgr/quiet_start_set",
             _state("set_quiet_start", BY_KEY["quiet_start"].sources, kind=HHMM), minute_step=15,
-            icon="mdi:clock-start"),
+            icon="mdi:clock-start", confirm=False),
     Control("set_quiet_end", "Quiet mode end setting", "time", "energymgr/quiet_end_set",
             _state("set_quiet_end", BY_KEY["quiet_end"].sources, kind=HHMM), minute_step=15,
-            icon="mdi:clock-end"),
+            icon="mdi:clock-end", confirm=False),
     Control("set_thermal_cleanse_start", "Thermal cleanse start setting", "time", "energymgr/cleanse_start_set",
             _state("set_thermal_cleanse_start", BY_KEY["thermal_cleanse_start"].sources), minute_step=15,
             icon="mdi:bacteria-outline"),
     Control("set_holiday_until", "Holiday until", "datetime", "energymgr/holiday_set",
-            _state("set_holiday_until", (("b", "2071", "beigas"),)), icon="mdi:airplane-takeoff"),
+            _state("set_holiday_until", (("b", "2071", "beigas"),)), icon="mdi:airplane-takeoff",
+            confirm=False),
     Control("end_holiday", "End holiday", "button", "energymgr/holiday_set", icon="mdi:home-import-outline"),
     Control("set_z1_mode", "Zone 1 mode setting", "select", "energymgr/z1_mode_set",
             _state("set_z1_mode", (("b", "c679", "raw"),), enum=ZONE_MODE_ENUM),
