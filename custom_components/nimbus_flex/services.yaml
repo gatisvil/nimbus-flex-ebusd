@@ -1,0 +1,24 @@
+sync_schedule:
+  fields:
+    program:
+      required: true
+      selector:
+        select:
+          translation_key: program
+          options:
+            - buffer
+            - dhw
+            - zone_1
+    schedule_entity:
+      required: true
+      selector:
+        entity:
+          domain: schedule
+    dry_run:
+      default: false
+      selector:
+        boolean:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: nimbus_flex

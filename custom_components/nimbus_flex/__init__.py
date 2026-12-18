@@ -1,4 +1,4 @@
-"""Ariston Nimbus Flex heat pump over ebusd MQTT (read-only)."""
+"""Ariston Nimbus Flex heat pump over ebusd MQTT."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .const import (
+    CONF_CLOCK_SYNC,
     CONF_DECODER_PREFIX,
     CONF_EBUSD_PREFIX,
     CONF_WRITES,
@@ -22,6 +23,7 @@ from .const import (
     WRITE_PLATFORMS,
 )
 from .hub import NimbusHub
+from .services import async_setup_services
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,8 +41,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         conf.get(CONF_DECODER_PREFIX, DEFAULT_DECODER_PREFIX),
         int(conf.get(CONF_ZONES, DEFAULT_ZONES)),
         bool(conf.get(CONF_WRITES, False)),
+        bool(conf.get(CONF_CLOCK_SYNC, False)),
     )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
+    async_setup_services(hass)
     await hass.config_entries.async_forward_entry_setups(entry, _platforms(hub))
     hub.add_controls()
     await hub.async_start()

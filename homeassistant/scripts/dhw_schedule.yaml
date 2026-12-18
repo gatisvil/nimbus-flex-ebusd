@@ -9,8 +9,8 @@
 #       {"0": "<48 x 0/1>", ... "6": ...}, day 0 = Sunday, one char per half-hour
 #   ebusd message energymgr/dhw_schedule_set (see ebusd/nimbus_local.csv)
 #
-# The same pair exists for the buffer program (0f): copy, replace "ku" with "bufera", ";07;" with ";0f;"
-# and the topic with buffer_schedule_set.
+# The same pair exists for the buffer program (0f): copy, replace "ku" with "bufera" and ";07;" with ";0f;".
+# The topic stays dhw_schedule_set: it is the generic 2051 write, the program is the second field.
 #
 # Limits: HA blocks are rounded to 30 min; max 4 comfort blocks per day (Sensys limit).
 # schedule.get_schedule returns 23:59:59.999999 for an end of 24:00 - handled below.

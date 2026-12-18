@@ -12,10 +12,13 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from . import const
-from .catalog import CONTROLS, ITEMS, Control, Item
+from .catalog import CONTROLS, ITEMS, SCHEDULE_CONTROL, Control, Item
+from .clock import ClockSync
+from .schedule import PROGRAMS
+from .schedule import plan as schedule_plan
 from .const import DOMAIN, WRITE_MAX_PER_HOUR, WRITE_MIN_INTERVAL
 
 if TYPE_CHECKING:
@@ -38,6 +41,7 @@ class NimbusHub:
         decoder_prefix: str,
         zones: int,
         writes: bool = False,
+        clock_sync: bool = False,
     ) -> None:
         self.hass = hass
         self.entry_id = entry_id
@@ -46,6 +50,7 @@ class NimbusHub:
         self.zones = zones
         self.writes = writes
         self.controls: list[Control] = []
+        self.clock: ClockSync | None = None
         self._write_log: dict[str, deque[float]] = {}
         self._write_lock = asyncio.Lock()
         self._last_publish = -1e9
@@ -67,6 +72,8 @@ class NimbusHub:
                 if control.zone is not None and control.zone > zones:
                     continue
                 self.controls.append(control)
+                if control.key == "sync_clock":
+                    self.clock = ClockSync(self, control, clock_sync)
                 if control.state is None:
                     continue
                 for idx, (kind, sub, _field) in enumerate(control.state.sources):
@@ -100,8 +107,8 @@ class NimbusHub:
         for platform, entities in new.items():
             self.adders[platform](entities)
 
-    async def async_write(self, control: Control, payload: str) -> None:
-        """Send one write to ebusd, with rate limits. Raises HomeAssistantError when refused."""
+    def check_write_allowed(self, control: Control, count: int = 1) -> None:
+        """Raise HomeAssistantError when writes are off or the rate limit is reached."""
         if not self.writes:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="writes_disabled")
         now = time.monotonic()
@@ -114,24 +121,61 @@ class NimbusHub:
                 translation_key="write_too_soon",
                 translation_placeholders={"seconds": str(WRITE_MIN_INTERVAL)},
             )
-        if len(log) >= WRITE_MAX_PER_HOUR:
+        limit = control.max_per_hour or WRITE_MAX_PER_HOUR
+        if len(log) + count > limit:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="write_limit",
-                translation_placeholders={"count": str(WRITE_MAX_PER_HOUR)},
+                translation_placeholders={"count": str(limit)},
             )
-        log.append(now)
+
+    async def async_write(self, control: Control, payload: str, checked: bool = False) -> None:
+        """Send one write to ebusd, with rate limits. Raises HomeAssistantError when refused."""
+        if not checked:
+            self.check_write_allowed(control)
+        self._write_log.setdefault(control.write, deque()).append(time.monotonic())
         await self._publish(control.write, payload, 1)
+
+    async def async_sync_schedule(
+        self, program: str, ha_schedule: dict[str, Any], dry_run: bool = False
+    ) -> dict[str, Any]:
+        """Send the half-days of a weekly program that differ from a Home Assistant schedule."""
+        prog, sub, zone = PROGRAMS[program]
+        if zone is not None and zone > self.zones:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="schedule_zone")
+        current = (self.last_payloads.get(self.topic(DECODER, sub)) or {}).get("nedela")
+        if not isinstance(current, dict) or any(
+            not isinstance(current.get(str(d)), str) or len(current[str(d)]) != 48 for d in range(7)
+        ):
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="schedule_unknown")
+        result = schedule_plan(program, ha_schedule, current)
+        if result.too_many_blocks:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="schedule_blocks",
+                translation_placeholders={"days": ", ".join(result.too_many_blocks)},
+            )
+        out = result.as_dict()
+        out["sent"] = False
+        if dry_run or not result.payloads:
+            return out
+        control = SCHEDULE_CONTROL
+        self.check_write_allowed(control, len(result.payloads))
+        for payload in result.payloads:
+            self._write_log.setdefault(control.write, deque()).append(time.monotonic())
+            await self._publish(control.write, payload, 1, gap=const.SCHEDULE_GAP)
+        out["sent"] = True
+        return out
 
     async def async_resend(self, control: Control, payload: str) -> None:
         """The single resend of a write the energy manager did not confirm."""
         self._write_log.setdefault(control.write, deque()).append(time.monotonic())
         await self._publish(control.write, payload, 2)
 
-    async def _publish(self, write: str, payload: str, attempt: int) -> None:
+    async def _publish(self, write: str, payload: str, attempt: int, gap: float | None = None) -> None:
         topic = f"{self.ebusd_prefix}/{write}/set"
         async with self._write_lock:
-            wait = const.WRITE_GAP - (time.monotonic() - self._last_publish)
+            wait = (const.WRITE_GAP if gap is None else gap) - (time.monotonic() - self._last_publish)
             if wait > 0:
                 await asyncio.sleep(wait)
             _LOGGER.info("Writing %s = %s (attempt %s)", write, payload, attempt)
@@ -148,12 +192,16 @@ class NimbusHub:
         }
         for topic, cb in subs.items():
             self._unsubs.append(await mqtt.async_subscribe(self.hass, topic, cb, qos=0))
+        if self.clock is not None:
+            self.clock.start()
 
     @callback
     def async_stop(self) -> None:
         """Unsubscribe."""
         while self._unsubs:
             self._unsubs.pop()()
+        if self.clock is not None:
+            self.clock.stop()
 
     @callback
     def _on_ebusd_running(self, msg: mqtt.ReceiveMessage) -> None:

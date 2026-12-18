@@ -9,6 +9,7 @@ CONF_EBUSD_PREFIX = "ebusd_prefix"
 CONF_DECODER_PREFIX = "decoder_prefix"
 CONF_ZONES = "zones"
 CONF_WRITES = "enable_writes"
+CONF_CLOCK_SYNC = "clock_sync"
 
 DEFAULT_EBUSD_PREFIX = "ebusd"
 DEFAULT_DECODER_PREFIX = "nimbus_bn"
@@ -23,6 +24,7 @@ WRITE_MAX_PER_HOUR = 12  # writes of the same message per rolling hour
 # manager reports the new value. Without that, it is resent once, then the entity
 # shows the reported value again.
 WRITE_CONFIRM_TIMEOUT = 30  # seconds to wait for the energy manager to report the new value
+SCHEDULE_GAP = 3  # seconds between the half-day writes of a schedule
 WRITE_GAP = 1.5  # seconds between any two writes, so they do not compete for the bus
 
 PLATFORMS = ["binary_sensor", "sensor"]

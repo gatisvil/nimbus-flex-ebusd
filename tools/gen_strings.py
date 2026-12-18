@@ -43,6 +43,11 @@ CONFIG_FIELDS = {
         "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). "
         "Off by default. Each setting can be written at most 12 times per hour.",
     ),
+    "clock_sync": (
+        "Sync the Sensys clock every night",
+        "With writes enabled, sends the Home Assistant time to Sensys at 03:00. "
+        "Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first.",
+    ),
 }
 
 
@@ -60,7 +65,7 @@ strings = {
         "step": {
             "user": form(
                 "Nimbus Flex",
-                "Read-only entities from ebusd (MQTT JSON) and the optional BridgeNet decoder. "
+                "Entities from ebusd (MQTT JSON) and the optional BridgeNet decoder. "
                 "The MQTT integration must be set up first.",
             )
         },
@@ -81,6 +86,38 @@ strings = {
         },
         "out_of_range": {"message": "Value must be between {min} and {max}."},
         "holiday_past": {"message": "The holiday end must be at least 10 minutes in the future."},
+        "no_entry": {"message": "Choose the Nimbus Flex entry (config_entry_id)."},
+        "schedule_entity": {"message": "Schedule {entity_id} was not found."},
+        "schedule_unknown": {
+            "message": "The current program is not known yet. The BridgeNet decoder must have read it from Sensys."
+        },
+        "schedule_blocks": {"message": "Sensys allows at most 4 comfort blocks per day: {days}."},
+        "schedule_zone": {"message": "This zone is not enabled in the integration options."},
+    },
+    "selector": {
+        "program": {"options": {"buffer": "Buffer", "dhw": "Domestic hot water", "zone_1": "Zone 1"}}
+    },
+    "services": {
+        "sync_schedule": {
+            "name": "Sync weekly program",
+            "description": "Sends the comfort periods of a Home Assistant schedule to a Nimbus weekly program. "
+            "Only the half-days that differ are written. Times are rounded to 30 minutes.",
+            "fields": {
+                "program": {"name": "Program", "description": "Nimbus weekly program to change."},
+                "schedule_entity": {
+                    "name": "Schedule",
+                    "description": "Schedule helper whose blocks are the comfort periods.",
+                },
+                "dry_run": {
+                    "name": "Dry run",
+                    "description": "Only compare and return what would be sent.",
+                },
+                "config_entry_id": {
+                    "name": "Integration entry",
+                    "description": "Needed only with more than one Nimbus Flex entry.",
+                },
+            },
+        }
     },
 }
 

@@ -329,13 +329,13 @@ ITEMS += [
     # current schedule level, from the decoder's copy of the weekly programs (2051)
     Item("buffer_schedule_now", "Buffer schedule now", (("b", "sched_0f", "nedela"),), kind=SCHEDULE,
          device_class="enum", enum={"comfort": "comfort", "eco": "eco"}, icon="mdi:calendar-clock",
-         attrs=(("sodien_komforts", "today_comfort"),)),
+         attrs=(("sodien_komforts", "today_comfort"), ("nedela", "week"))),
     Item("dhw_schedule_now", "DHW schedule now", (("b", "sched_07", "nedela"),), kind=SCHEDULE,
          device_class="enum", enum={"comfort": "comfort", "eco": "eco"}, icon="mdi:calendar-clock",
-         attrs=(("sodien_komforts", "today_comfort"),)),
+         attrs=(("sodien_komforts", "today_comfort"), ("nedela", "week"))),
     Item("z1_schedule_now", "Zone 1 schedule now", (("b", "sched_01", "nedela"),), kind=SCHEDULE, zone=1,
          device_class="enum", enum={"comfort": "comfort", "eco": "eco"}, icon="mdi:calendar-clock",
-         attrs=(("sodien_komforts", "today_comfort"),)),
+         attrs=(("sodien_komforts", "today_comfort"), ("nedela", "week"))),
     # energy manager state from ariston.csv and other settings
     Item("heating_mode", "Heating mode", (("e", "energymgr/heating_mode", "0"),), icon="mdi:leaf", diagnostic=True),
     Item("hybrid_status", "Hybrid status", (("e", "energymgr/hybrid_status", "0"),),
@@ -497,6 +497,8 @@ class Control:
     # the energy manager reports the new value within seconds (see WRITE_CONFIRM_TIMEOUT);
     # False where it only shows up with the next slow poll or broadcast
     confirm: bool = True
+    # writes of this message per rolling hour; None = WRITE_MAX_PER_HOUR
+    max_per_hour: int | None = None
 
     @property
     def options(self) -> list[str] | None:
@@ -558,6 +560,15 @@ CONTROLS: list[Control] = [
                     ("b", "6471", "v")), unit=C, attrs=MINMAX),
             min=-7, max=7, unit=C, reported_limits=True, zone=1, icon="mdi:chart-bell-curve"),
 ]
+
+CONTROLS.append(
+    # sends the Home Assistant time at the next full minute (clock.py); needs Sensys Internet time off
+    Control("sync_clock", "Sync Sensys clock", "button", "energymgr/clock_set", icon="mdi:clock-check-outline")
+)
+
+# Not an entity: the 2051 half-day write used by the sync_schedule action. A full week is
+# 14 half-days, so one full rewrite of all three programs per hour is allowed.
+SCHEDULE_CONTROL = Control("schedule", "Schedule", "none", "energymgr/dhw_schedule_set", max_per_hour=42)
 
 CONTROL_KEYS = {c.key for c in CONTROLS}
 if CONTROL_KEYS & set(BY_KEY) or len(CONTROL_KEYS) != len(CONTROLS):  # pragma: no cover
