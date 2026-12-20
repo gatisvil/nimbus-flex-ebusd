@@ -16,7 +16,7 @@
           "decoder_prefix": "Topic prefix of decoder/bn.py, usually nimbus_bn.",
           "zones": "Zone entities are created only for zones up to this number.",
           "enable_writes": "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). Off by default. Each setting can be written at most 12 times per hour.",
-          "clock_sync": "With writes enabled, sends the Home Assistant time to Sensys at 03:00. Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first."
+          "clock_sync": "With writes enabled, sends the Home Assistant time to Sensys at 03:00 when it is off by a minute or more. Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first."
         }
       }
     },
@@ -44,7 +44,7 @@
           "decoder_prefix": "Topic prefix of decoder/bn.py, usually nimbus_bn.",
           "zones": "Zone entities are created only for zones up to this number.",
           "enable_writes": "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). Off by default. Each setting can be written at most 12 times per hour.",
-          "clock_sync": "With writes enabled, sends the Home Assistant time to Sensys at 03:00. Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first."
+          "clock_sync": "With writes enabled, sends the Home Assistant time to Sensys at 03:00 when it is off by a minute or more. Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first."
         }
       }
     },
