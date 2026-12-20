@@ -6,6 +6,9 @@ minute when it receives it. ebusd gives no usable answer over MQTT, so the resul
 checked with the decoder's clock offset (``<decoder>/clock``, field ``v`` in seconds,
 ``ts`` local time of the measurement); without a good offset it is sent again at the
 next full minute, at most CLOCK_ATTEMPTS times.
+
+The nightly sync only writes when the last offset is at least DAILY_MIN_OFFSET, so
+Sensys is not written every night for a few seconds of drift (about +11 s a day).
 """
 
 from __future__ import annotations
@@ -32,6 +35,8 @@ CLOCK_ATTEMPTS = 3
 CLOCK_CHECK_DELAY = 75
 CLOCK_TOLERANCE = 20  # seconds; the decoder measures with about 10 s precision
 DAILY_AT = (2, 59, 30)  # schedule the daily sync for 03:00:00
+DAILY_MIN_OFFSET = 60  # seconds; smaller offsets are left alone at night
+DAILY_MAX_AGE = timedelta(hours=2)  # the decoder publishes the offset at least every 30 min
 WINTER_FLAG = 1  # last byte of 2070; the summer value is not confirmed yet
 
 
@@ -81,8 +86,13 @@ class ClockSync:
 
     @callback
     def _daily(self, _now: datetime) -> None:
-        if not self.busy:
-            self.hub.hass.async_create_task(self.async_request())
+        if self.busy:
+            return
+        offset = self.offset_after(dt_util.now() - DAILY_MAX_AGE)
+        if offset is None or abs(offset) < DAILY_MIN_OFFSET:
+            _LOGGER.debug("Nightly Sensys clock sync skipped, offset %s s", offset)
+            return
+        self.hub.hass.async_create_task(self.async_request())
 
     async def async_request(self) -> None:
         """Start a sync: the rate limit is checked now, the frame goes out at the next :00."""

@@ -201,10 +201,33 @@ async def test_daily_clock_sync(hass: HomeAssistant, mqtt_mock, snapshot, freeze
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     mqtt_mock.async_publish.reset_mock()
+    # no offset known yet: nothing is sent
     for _ in range(4):
         freezer.tick(timedelta(seconds=20))
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
-    assert _published(mqtt_mock) == [("ebusd/energymgr/clock_set/set", "0;3;18;12;5;26;1")]
+    assert _published(mqtt_mock) == []
+
+    # offset under a minute: left alone
+    freezer.move_to("2026-12-19 00:40:00+00:00")
+    _clock(hass, 49, dt_util.utcnow())
+    await hass.async_block_till_done()
+    freezer.move_to("2026-12-19 00:59:00+00:00")
+    for _ in range(4):
+        freezer.tick(timedelta(seconds=20))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    assert _published(mqtt_mock) == []
+
+    # a minute or more: synced at 03:00
+    freezer.move_to("2026-12-20 00:40:00+00:00")
+    _clock(hass, -61, dt_util.utcnow())
+    await hass.async_block_till_done()
+    freezer.move_to("2026-12-20 00:59:00+00:00")
+    for _ in range(4):
+        freezer.tick(timedelta(seconds=20))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    assert _published(mqtt_mock) == [("ebusd/energymgr/clock_set/set", "0;3;20;12;0;26;1")]
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
