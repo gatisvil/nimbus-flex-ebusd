@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Regenerate strings.json and translations/en.json of the Home Assistant integration
-from custom_components/nimbus_flex/catalog.py. Run after changing the catalogue:
+"""Regenerate strings.json, translations/en.json and translations/lv.json of the Home
+Assistant integration from custom_components/nimbus_flex/catalog.py and the Latvian table
+in tools/translations_lv.py. Run after changing the catalogue:
 
     python3 tools/gen_strings.py
 """
@@ -76,6 +77,7 @@ strings = {
         "step": {"init": form("Nimbus Flex options", "Changes reload the integration.")},
         "error": {"invalid_prefix": "Use letters, digits, _, - and / only."},
     },
+    "device": {k: {"name": v["name"]} for k, v in catalog.DEVICES.items()},
     "entity": {p: {} for p in ("binary_sensor", "button", "datetime", "number", "select", "sensor", "switch", "time")},
     "exceptions": {
         "writes_disabled": {"message": "Writes are disabled in the integration options."},
@@ -138,4 +140,26 @@ text = json.dumps(strings, indent=2, ensure_ascii=False) + "\n"
 (COMP / "strings.json").write_text(text, encoding="utf-8")
 (COMP / "translations").mkdir(exist_ok=True)
 (COMP / "translations" / "en.json").write_text(text, encoding="utf-8")
-print(f"{len(catalog.ITEMS)} entities written")
+
+
+sys.path.insert(0, str(ROOT / "tools"))
+from translations_lv import LV  # noqa: E402
+
+missing: list[str] = []
+
+
+def to_lv(obj):
+    if isinstance(obj, dict):
+        return {k: to_lv(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        if obj not in LV:
+            missing.append(obj)
+        return LV.get(obj, obj)
+    return obj
+
+
+lv = to_lv(strings)
+if missing:
+    sys.exit("No Latvian text in tools/translations_lv.py for:\n  " + "\n  ".join(sorted(set(missing))))
+(COMP / "translations" / "lv.json").write_text(json.dumps(lv, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+print(f"{len(catalog.ITEMS)} entities written (en, lv)")

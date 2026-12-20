@@ -19,7 +19,7 @@ Builds on the public BridgeNet work listed under [Sources and credits](#sources-
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
 | `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them to Home Assistant over MQTT discovery. It never sends anything on the bus. |
 | `custom_components/nimbus_flex/` | Home Assistant integration (HACS custom repository): ready-made sensors from the ebusd and decoder MQTT topics; optional controls for the tested writes, see `docs/home-assistant-integration.md` |
-| `homeassistant/` | Lovelace schedule card, scripts and automations (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge) |
+| `homeassistant/` | Older Lovelace schedule card (the integration now bundles its own), scripts and automations (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge) |
 | `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card) |
 
 ## Hardware

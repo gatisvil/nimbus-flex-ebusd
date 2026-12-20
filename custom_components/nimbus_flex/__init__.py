@@ -8,6 +8,7 @@ from homeassistant.components import mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.loader import async_get_integration
 
 from .const import (
     CONF_CLOCK_SYNC,
@@ -22,6 +23,7 @@ from .const import (
     PLATFORMS,
     WRITE_PLATFORMS,
 )
+from .frontend import async_register_card
 from .hub import NimbusHub
 from .services import async_setup_services
 
@@ -45,6 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
     async_setup_services(hass)
+    await async_register_card(hass, str((await async_get_integration(hass, DOMAIN)).version))
     await hass.config_entries.async_forward_entry_setups(entry, _platforms(hub))
     hub.add_controls()
     await hub.async_start()

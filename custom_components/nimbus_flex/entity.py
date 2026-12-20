@@ -165,6 +165,7 @@ class NimbusEntity(Entity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{hub.entry_id}_{item.device}")},
             name=dev["name"],
+            translation_key=item.device,
             manufacturer=MANUFACTURER,
             model=dev["model"],
         )
@@ -236,6 +237,7 @@ class NimbusControlEntity(NimbusEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{hub.entry_id}_{control.device}")},
             name=dev["name"],
+            translation_key=control.device,
             manufacturer=MANUFACTURER,
             model=dev["model"],
         )
