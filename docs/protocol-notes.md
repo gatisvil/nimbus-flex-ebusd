@@ -120,7 +120,14 @@ and 0.1 s later Sensys started broadcasting the same time (offset went from +127
 | 11.12. 16:23:00 | off | off | `31fe2070 07 17 10 0b 0c 05 1a 01` (16:23) | accepted |
 | 11.12. 16:27:00 / 16:28:00 | off | **on** | +5 min, then the correct time | both accepted |
 
-ebusd definition: `clock_set` in [`ebusd/nimbus_local.csv`](../ebusd/nimbus_local.csv) (`minute;hour;day;month;weekday;yy;flag`, weekday Mon = 1). Send it exactly at `hh:mm:00`: there is no seconds field and Sensys starts the minute at :00 when it receives the frame. At :00 the bus is often busy and the first try can fail with `arbitration lost`; retrying within a second or two is fine. A daily Home Assistant automation that does this is in [`homeassistant/automations/nimbus_automations.yaml`](../homeassistant/automations/nimbus_automations.yaml) (`nimbus_sensys_clock_sync`).
+**Open (since about 15.12.2026): Sensys no longer keeps the time from ebusd.** The gateway still answers Sensys with `1421 = 00` (Internet time off; before 11.12. it was `01`), but:
+
+- A frame with the same minute as Sensys shows is ignored. The nightly sync at 03:00:00 never had an effect, because Sensys, running a few seconds fast, already showed 03:00 (12.12., 13.12., 17.12., 18.12.).
+- A frame with a different minute is echoed by Sensys and dropped about 0.7 s later, as with Internet time on (15.12. 03:00, 18.12. 15:26, 20.12. 09:35 with weekday `00`). A frame with weekday `07` for Sunday (20.12. 09:32) was not even echoed.
+
+The Ariston service visit on 14.12. is the first suspect. With the time not taken, Sensys drifts about +11 s/day.
+
+ebusd definition: `clock_set` in [`ebusd/nimbus_local.csv`](../ebusd/nimbus_local.csv) (`minute;hour;day;month;weekday;yy;flag`, weekday Mon = 1 … Sat = 6, Sun = 0 as Sensys broadcasts it). Send it exactly at `hh:mm:00`: there is no seconds field and Sensys starts the minute at :00 when it receives the frame. At :00 the bus is often busy and the first try can fail with `arbitration lost`; retrying within a second or two is fine. A daily Home Assistant automation that does this is in [`homeassistant/automations/nimbus_automations.yaml`](../homeassistant/automations/nimbus_automations.yaml) (`nimbus_sensys_clock_sync`).
 
 Background: with Internet time on, the clock was corrected only rarely even while the gateway was online (once in the first 10 days), and not at all after the gateway lost internet access, so it drifted about +11 s/day.
 

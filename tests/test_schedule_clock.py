@@ -58,6 +58,8 @@ def test_plan_only_differences() -> None:
 def test_clock_payload() -> None:
     now = dt_util.parse_datetime("2026-12-18T03:00:00+02:00")
     assert clock_payload(now) == "0;3;18;12;5;26;1"
+    # Sensys counts Sunday as 0
+    assert clock_payload(dt_util.parse_datetime("2026-12-20T09:35:00+02:00")) == "35;9;20;12;0;26;1"
 
 
 @pytest.fixture

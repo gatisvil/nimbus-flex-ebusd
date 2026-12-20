@@ -36,8 +36,11 @@ WINTER_FLAG = 1  # last byte of 2070; the summer value is not confirmed yet
 
 
 def clock_payload(now: datetime) -> str:
-    """ebusd payload for clock_set: minute;hour;day;month;weekday (Mon = 1);yy;flag."""
-    return f"{now.minute};{now.hour};{now.day};{now.month};{now.isoweekday()};{now.year % 100};{WINTER_FLAG}"
+    """ebusd payload for clock_set: minute;hour;day;month;weekday;yy;flag.
+
+    Weekday as Sensys broadcasts it: Mon = 1 ... Sat = 6, Sun = 0 (not 7).
+    """
+    return f"{now.minute};{now.hour};{now.day};{now.month};{now.isoweekday() % 7};{now.year % 100};{WINTER_FLAG}"
 
 
 class ClockSync:

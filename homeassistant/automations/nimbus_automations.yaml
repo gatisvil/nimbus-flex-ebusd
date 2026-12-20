@@ -62,7 +62,7 @@
             data:
               topic: ebusd/energymgr/clock_set/set
               payload: >-
-                {{ now().minute }};{{ now().hour }};{{ now().day }};{{ now().month }};{{ now().isoweekday() }};{{ now().year % 100 }};1
+                {{ now().minute }};{{ now().hour }};{{ now().day }};{{ now().month }};{{ now().isoweekday() % 7 }};{{ now().year % 100 }};1
           - wait_for_trigger:
               - trigger: mqtt
                 topic: ebusd/energymgr/clock_set
