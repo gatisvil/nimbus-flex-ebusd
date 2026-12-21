@@ -21,6 +21,8 @@ jobs:
   hacs:
     runs-on: ubuntu-latest
     steps:
+      # the brand check looks for custom_components/<domain>/brand/icon.png in the workspace
+      - uses: actions/checkout@v4
       - uses: hacs/action@main
         with:
           category: integration
