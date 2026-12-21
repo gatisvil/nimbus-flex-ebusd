@@ -48,7 +48,8 @@ up as unavailable entities.
 | Group | Examples |
 |---|---|
 | Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error, last inverter error code |
-| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only) |
+| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only, cooling), eBUS signal and ebusd uptime (diagnostic) |
+| Gateway | Wi-Fi on/off and state, Internet time, Internet outdoor temperature |
 | Energy | heating, DHW and cooling electric energy (kWh, `total_increasing`, usable in the Energy dashboard) |
 | Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
 | DHW | comfort / reduced temperature, current target, program level, comfort function, boost, thermal cleanse |
@@ -98,6 +99,7 @@ integration on 18.12.2026 (one step each way, confirmed by the energy manager):
 | Thermal cleanse start | time | `energymgr/cleanse_start_set` | minutes rounded down to 15 |
 | Holiday until | datetime | `energymgr/holiday_set` (`away;...`) | at least 10 min ahead |
 | End holiday | button | `energymgr/holiday_set` (`home;0;0;0;0;0;0`) | |
+| Gateway Wi-Fi | switch | `gateway/gateway_wifi` (Sensys 19.0.0) | read back with `gateway/gateway_wifi/get` 3 s later |
 
 Protection, because the energy manager keeps settings in EEPROM:
 
@@ -210,8 +212,10 @@ MQTT discovery. Once the integration works you can:
 
 - start `bn.py` with `BN_HA_DISCOVERY=0`, then delete the *Nimbus BridgeNet decoder*
   MQTT device in Home Assistant;
-- disable or delete the MQTT devices that ebusd created, or keep them for raw values
-  the integration does not cover.
+- start ebusd without `--mqttint=/config/mqtt-hassio.cfg` (keep `--mqttjson` and the
+  other MQTT options; the integration reads the same `ebusd/...` topics), clear the
+  retained `homeassistant/.../ebusd_*` discovery topics, then delete the MQTT devices
+  that ebusd created. The integration covers ebusd's own signal and uptime as well.
 
 Dashboards and automations that use the old MQTT entity IDs have to be pointed at the
 new entities first. With writes enabled, the template helpers that wrote through

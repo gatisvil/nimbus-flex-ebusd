@@ -160,3 +160,17 @@ async def test_added_reads(hass: HomeAssistant, setup_entry, snapshot, freezer) 
                           ("input_aux2", "binary_sensor")):
         entry = reg.async_get(reg.async_get_entity_id(platform, DOMAIN, f"{setup_entry.entry_id}_{key}"))
         assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+
+
+async def test_ebusd_status_values(hass: HomeAssistant, setup_entry, snapshot) -> None:
+    fire_snapshot(hass, snapshot)
+    await hass.async_block_till_done()
+    assert _state(hass, setup_entry, "ebus_signal", "binary_sensor").state == "on"
+    assert _state(hass, setup_entry, "ebusd_uptime").state == "1691709"
+    assert _state(hass, setup_entry, "cooling_op_hours").state == "0"
+
+    async_fire_mqtt_message(hass, "ebusd/global/signal", "false")
+    async_fire_mqtt_message(hass, "ebusd/global/uptime", "1691769")
+    await hass.async_block_till_done()
+    assert _state(hass, setup_entry, "ebus_signal", "binary_sensor").state == "off"
+    assert _state(hass, setup_entry, "ebusd_uptime").state == "1691769"

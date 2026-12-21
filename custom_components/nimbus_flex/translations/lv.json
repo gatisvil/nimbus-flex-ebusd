@@ -175,6 +175,12 @@
       },
       "z3_quick_setback": {
         "name": "Z3 ātrā nakts pazemināšana"
+      },
+      "ebus_signal": {
+        "name": "eBUS signāls"
+      },
+      "gateway_wifi": {
+        "name": "Wi-Fi"
       }
     },
     "button": {
@@ -965,6 +971,12 @@
       },
       "frost_protection_temp": {
         "name": "Zonu sala aizsardzības temperatūra"
+      },
+      "ebusd_uptime": {
+        "name": "ebusd darbības laiks"
+      },
+      "cooling_op_hours": {
+        "name": "Siltumsūkņa dzesēšanas stundas"
       }
     },
     "switch": {
@@ -973,6 +985,9 @@
       },
       "set_quiet_mode": {
         "name": "Klusais režīms (iestatīt)"
+      },
+      "set_gateway_wifi": {
+        "name": "Wi-Fi (iestatīt)"
       }
     },
     "time": {

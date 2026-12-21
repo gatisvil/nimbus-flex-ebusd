@@ -175,6 +175,12 @@
       },
       "z3_quick_setback": {
         "name": "Zone 3 quick night setback"
+      },
+      "ebus_signal": {
+        "name": "eBUS signal"
+      },
+      "gateway_wifi": {
+        "name": "Wi-Fi"
       }
     },
     "button": {
@@ -965,6 +971,12 @@
       },
       "frost_protection_temp": {
         "name": "Zone frost protection temperature"
+      },
+      "ebusd_uptime": {
+        "name": "ebusd uptime"
+      },
+      "cooling_op_hours": {
+        "name": "Heat pump cooling hours"
       }
     },
     "switch": {
@@ -973,6 +985,9 @@
       },
       "set_quiet_mode": {
         "name": "Quiet mode setting"
+      },
+      "set_gateway_wifi": {
+        "name": "Wi-Fi setting"
       }
     },
     "time": {

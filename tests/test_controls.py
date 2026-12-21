@@ -211,3 +211,18 @@ async def test_controls_unavailable_without_ebusd(hass: HomeAssistant, writes_en
     async_fire_mqtt_message(hass, "ebusd/global/running", json.dumps(True))
     await hass.async_block_till_done()
     assert hass.states.get(eid).state == "36.0"
+
+
+async def test_gateway_wifi_read_back(hass: HomeAssistant, writes_entry, mqtt_mock) -> None:
+    wifi = _eid(hass, writes_entry, "switch", "set_gateway_wifi")
+    assert hass.states.get(wifi).state == "on"
+    await hass.services.async_call("switch", "turn_off", {"entity_id": wifi}, blocking=True)
+    assert _published(mqtt_mock) == [("ebusd/gateway/gateway_wifi/set", "off")]
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=4))
+    await hass.async_block_till_done()
+    assert _published(mqtt_mock)[-1] == ("ebusd/gateway/gateway_wifi/get", "")
+
+    async_fire_mqtt_message(hass, "ebusd/gateway/gateway_wifi", json.dumps({"onoff": {"value": "off"}}))
+    await hass.async_block_till_done()
+    assert hass.states.get(wifi).state == "off"
