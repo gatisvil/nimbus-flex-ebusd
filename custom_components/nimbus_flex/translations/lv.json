@@ -155,17 +155,26 @@
       "z1_auto_winter": {
         "name": "Z1 automātiskais ziemas režīms"
       },
+      "z1_quick_setback": {
+        "name": "Z1 ātrā nakts pazemināšana"
+      },
       "z2_heat_request": {
         "name": "Z2 siltuma pieprasījums"
       },
       "z2_auto_winter": {
         "name": "Z2 automātiskais ziemas režīms"
       },
+      "z2_quick_setback": {
+        "name": "Z2 ātrā nakts pazemināšana"
+      },
       "z3_heat_request": {
         "name": "Z3 siltuma pieprasījums"
       },
       "z3_auto_winter": {
         "name": "Z3 automātiskais ziemas režīms"
+      },
+      "z3_quick_setback": {
+        "name": "Z3 ātrā nakts pazemināšana"
       }
     },
     "button": {
@@ -298,6 +307,9 @@
       "hp_last_error": {
         "name": "Pēdējā kļūda (vēsture)"
       },
+      "inverter_error": {
+        "name": "Pēdējās invertora kļūdas kods"
+      },
       "hp_firmware": {
         "name": "Programmaparatūras versija"
       },
@@ -350,6 +362,12 @@
       "cooling_hours": {
         "name": "Dzesēšanas stundas"
       },
+      "dhw_buffer_hours": {
+        "name": "KŪ un bufera stundas"
+      },
+      "hp_only_hours": {
+        "name": "Tikai siltumsūkņa stundas"
+      },
       "buffer_charge_hours": {
         "name": "Bufera uzlādes stundas"
       },
@@ -396,6 +414,13 @@
           "heat": "Apkure"
         }
       },
+      "cool_valve": {
+        "name": "Dzesēšanas pārslēgvārsts",
+        "state": {
+          "heat": "Apkure",
+          "cool": "Dzesēšana"
+        }
+      },
       "quiet_start": {
         "name": "Klusā režīma sākums"
       },
@@ -410,6 +435,12 @@
       },
       "em_last_error": {
         "name": "Pēdējā kļūda (vēsture)"
+      },
+      "em_last_error_code": {
+        "name": "Pēdējā kļūda"
+      },
+      "hv_input1_config": {
+        "name": "HV ieejas 1 konfigurācija"
       },
       "em_firmware": {
         "name": "Programmaparatūras versija"
@@ -542,6 +573,9 @@
           "full": "Pilna"
         }
       },
+      "buffer_setpoint_mode": {
+        "name": "Bufera iestatījuma režīms"
+      },
       "thermal_cleanse_interval": {
         "name": "KŪ termiskās tīrīšanas biežums"
       },
@@ -608,6 +642,15 @@
       "inst_ch_heaters_stages": {
         "name": "Apkures rezerves sildītāja pakāpes"
       },
+      "inst_ch_heaters_p6f8c": {
+        "name": "Apkures rezerves sildītāja ieslēgšanas integrālis"
+      },
+      "inst_ch_heaters_p708c": {
+        "name": "Apkures rezerves sildītāja atiestatīšanas integrālis"
+      },
+      "inst_ch_heaters_pda8d": {
+        "name": "Apkures rezerves sildītāja aizture"
+      },
       "inst_dhw_heaters_logic": {
         "name": "KŪ rezerves sildītāja loģika"
       },
@@ -622,6 +665,9 @@
       },
       "inst_dhw_heaters_tank_heater": {
         "name": "KŪ tvertnes sildītāja tips"
+      },
+      "inst_dhw_heaters_dhw_mode": {
+        "name": "KŪ darbības režīms"
       },
       "inst_dhw_heaters_max_charge_time": {
         "name": "KŪ maksimālais uzsildes laiks"
@@ -641,8 +687,23 @@
       "inst_misc1_antiblock": {
         "name": "Sūkņa pretbloķēšana"
       },
+      "inst_misc1_pcc8f": {
+        "name": "Mitruma trauksmes slieksnis"
+      },
+      "inst_misc1_pcd8f": {
+        "name": "Mitruma trauksmes histerēze"
+      },
       "inst_misc2_floor_dry": {
         "name": "Grīdas žāvēšanas programma"
+      },
+      "inst_misc2_pc846": {
+        "name": "Grīdas žāvēšanas atlikušās dienas"
+      },
+      "inst_misc2_p7c2b": {
+        "name": "Grīdas žāvēšanas turpgaitas temperatūra"
+      },
+      "inst_misc2_opentherm": {
+        "name": "OpenTherm vārteja"
       },
       "inst_misc2_dhw_rating": {
         "name": "KŪ jaudas tests"
@@ -674,6 +735,18 @@
       "inst_pump_aux_p2": {
         "name": "Sekundārā sūkņa funkcija"
       },
+      "inst_pump_pd527": {
+        "name": "Apkures sūkņa priekšdarbības laiks"
+      },
+      "inst_pump_pd627": {
+        "name": "Priekšdarbības atkārtojuma laiks"
+      },
+      "inst_pump_pd727": {
+        "name": "Apkures sūkņa pēcdarbība"
+      },
+      "inst_pump_pc58f": {
+        "name": "Siltumsūkņa cirkulācijas sūkņa pretsala vadība"
+      },
       "inst_unit_indoor_unit_type": {
         "name": "Iekšējā bloka tips"
       },
@@ -686,6 +759,9 @@
       "inst_unit_flow_sensor_select": {
         "name": "Plūsmas devēja izvēle"
       },
+      "inst_unit_humidity_zone": {
+        "name": "Mitruma ieejas zona"
+      },
       "inst_unit_heater_block_type": {
         "name": "Sildītāja bloka tips"
       },
@@ -697,6 +773,9 @@
       },
       "inst_tdm_hp_heater_config": {
         "name": "Siltumsūkņa sildītāja konfigurācija"
+      },
+      "inst_tdm_flow_sensor_type": {
+        "name": "TDM plūsmas sensora tips"
       },
       "inst_tdm_pump_min_pwm": {
         "name": "Sūkņa minimālais PWM"
@@ -758,6 +837,12 @@
       "z1_auto_winter_threshold": {
         "name": "Z1 ziemas režīma slieksnis"
       },
+      "z1_auto_winter_delay": {
+        "name": "Z1 ziemas režīma aizture"
+      },
+      "z1_controller": {
+        "name": "Z1 apkures regulators"
+      },
       "z2_comfort_temp": {
         "name": "Z2 dienas temperatūra"
       },
@@ -812,6 +897,12 @@
       "z2_auto_winter_threshold": {
         "name": "Z2 ziemas režīma slieksnis"
       },
+      "z2_auto_winter_delay": {
+        "name": "Z2 ziemas režīma aizture"
+      },
+      "z2_controller": {
+        "name": "Z2 apkures regulators"
+      },
       "z3_comfort_temp": {
         "name": "Z3 dienas temperatūra"
       },
@@ -865,6 +956,12 @@
       },
       "z3_auto_winter_threshold": {
         "name": "Z3 ziemas režīma slieksnis"
+      },
+      "z3_auto_winter_delay": {
+        "name": "Z3 ziemas režīma aizture"
+      },
+      "z3_controller": {
+        "name": "Z3 apkures regulators"
       },
       "frost_protection_temp": {
         "name": "Zonu sala aizsardzības temperatūra"

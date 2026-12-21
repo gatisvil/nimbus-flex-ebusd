@@ -47,14 +47,14 @@ up as unavailable entities.
 
 | Group | Examples |
 |---|---|
-| Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error |
-| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error |
+| Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error, last inverter error code |
+| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only) |
 | Energy | heating, DHW and cooling electric energy (kWh, `total_increasing`, usable in the Energy dashboard) |
 | Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
 | DHW | comfort / reduced temperature, current target, program level, comfort function, boost, thermal cleanse |
-| Zones 1–3 | comfort / reduced temperature, current room target, flow target, heat request, mode, heating curve offset and slope, flow limits |
+| Zones 1–3 | comfort / reduced temperature, current room target, flow target, heat request, mode, heating curve offset and slope, flow limits, automatic winter mode (threshold, delay), quick night setback, heating controller |
 | Schedules | buffer, DHW and zone 1 *schedule now* (comfort / eco from the weekly program, today's comfort hours in an attribute) |
-| Inputs and settings | Sensys inputs TA1/TA2, AUX 1/2, HV 1/2 and AUX outputs, heating mode, hybrid status, buffer enabled, buffer charge mode, cooling function, thermal cleanse interval, error history 1–9, installer settings (`inst_*`) |
+| Inputs and settings | Sensys inputs TA1/TA2, AUX 1/2, HV 1/2 and AUX outputs, heating mode, hybrid status, buffer enabled, buffer charge mode, buffer setpoint mode, cooling function, diverter valves, HV input 1 configuration, thermal cleanse interval, error history 1–9, installer settings (`inst_*`) |
 
 The full list, with the MQTT topic and field of every entity, is in
 `custom_components/nimbus_flex/catalog.py`. Values marked *unconfirmed* in the
