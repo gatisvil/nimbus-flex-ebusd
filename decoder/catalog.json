@@ -736,12 +736,14 @@
  "712b": {
   "key": "dhw_cleanse_freq_raw",
   "name": "DHW thermal cleanse frequency (raw)",
-  "desc": "Interval in minutes; 28860 = 481 h, shown by Sensys as \"30 d\".",
+  "desc": "1.9.8; raw value in minutes (28860 = 481 h, the manual default), published in hours.",
   "sensys": "1.9.8",
   "writable": "yes",
   "ha": false,
   "signed": false,
-  "icon": "mdi:calendar-refresh"
+  "icon": "mdi:calendar-refresh",
+  "unit": "h",
+  "scale": 60
  },
  "6147": {
   "key": "dhw_target_now",
@@ -810,5 +812,86 @@
    "2": "comfort"
   },
   "icon": "mdi:calendar-clock"
+ },
+ "0b20": {
+  "key": "dhw_cleanse_enabled",
+  "name": "DHW thermal cleanse",
+  "desc": "1.9.6 anti-legionella function (0/1).",
+  "sensys": "1.9.6",
+  "writable": "installer",
+  "ha": true,
+  "signed": false,
+  "enum": {
+   "0": "off",
+   "1": "on"
+  },
+  "icon": "mdi:bacteria-outline"
+ },
+ "1023": {
+  "key": "cooling_enabled",
+  "name": "Cooling function",
+  "desc": "1.8.0 cooling enabled (0/1).",
+  "sensys": "1.8.0",
+  "writable": "do not change",
+  "ha": true,
+  "signed": false,
+  "enum": {
+   "0": "off",
+   "1": "on"
+  },
+  "icon": "mdi:snowflake"
+ },
+ "1f23": {
+  "key": "buffer_setpoint_mode",
+  "name": "Buffer setpoint mode",
+  "desc": "20.0.7 buffer setpoint mode (registers.md: 0 = fixed, 1 = variable; not verified on this unit).",
+  "sensys": "20.0.7",
+  "writable": "installer",
+  "ha": true,
+  "signed": false,
+  "icon": "mdi:cog",
+  "enum": {
+   "0": "fixed",
+   "1": "variable"
+  }
+ },
+ "602b": {
+  "key": "ch_boost_time",
+  "name": "Heating boost time",
+  "desc": "1.7.1: raises the heating flow setpoint by 4 °C after each period of this length (ON/OFF thermoregulation only). Raw value in seconds.",
+  "sensys": "1.7.1",
+  "writable": "installer",
+  "ha": true,
+  "signed": false,
+  "unit": "min",
+  "scale": 60,
+  "icon": "mdi:timer-outline"
+ },
+ "7d26": {
+  "key": "dhw_cleanse_temp",
+  "name": "DHW thermal cleanse temperature",
+  "desc": "Temperature the DHW tank is heated to during a thermal (anti-legionella) cleanse. From the energy manager broadcast 13 fe 2020.",
+  "sensys": "1.23.0",
+  "writable": "Sensys",
+  "ha": true,
+  "signed": true,
+  "unit": "°C",
+  "scale": 10,
+  "icon": "mdi:bacteria-outline"
+ },
+ "d12c": {
+  "key": "buffer_charge_mode",
+  "name": "Buffer charge mode",
+  "desc": "20.0.1 buffer charge mode: 0 = not defined, 1 = partial charge (1 sensor), 2 = full charge (2 sensors).",
+  "sensys": "20.0.1",
+  "writable": "installer",
+  "ha": true,
+  "signed": false,
+  "icon": "mdi:battery-charging",
+  "enum": {
+   "0": "not defined",
+   "1": "partial",
+   "2": "full"
+  }
  }
 }
