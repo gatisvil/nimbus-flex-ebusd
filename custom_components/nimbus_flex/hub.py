@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components import mqtt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.event import async_call_later
 
 from . import const
 from .catalog import CONTROLS, ITEMS, SCHEDULE_CONTROL, Control, Item
@@ -60,6 +61,7 @@ class NimbusHub:
         self.available: dict[str, bool] = {EBUSD: True, DECODER: True}
         self.last_payloads: dict[str, Any] = {}
         self._unsubs: list[Callable[[], None]] = []
+        self._timers: set[Callable[[], None]] = set()
         # full topic -> [(item, source index)]
         self._routes: dict[str, list[tuple[Item, int]]] = {}
         for item in ITEMS:
@@ -135,6 +137,24 @@ class NimbusHub:
             self.check_write_allowed(control)
         self._write_log.setdefault(control.write, deque()).append(time.monotonic())
         await self._publish(control.write, payload, 1)
+        self._schedule_read_back(control)
+
+    def _schedule_read_back(self, control: Control) -> None:
+        if control.read_back is None:
+            return
+
+        async def _read(_now: Any) -> None:
+            _LOGGER.debug("Reading back %s", control.write)
+            await mqtt.async_publish(self.hass, f"{self.ebusd_prefix}/{control.write}/get", "", qos=0, retain=False)
+
+        cancel: Callable[[], None] | None = None
+
+        async def _fire(now: Any) -> None:
+            self._timers.discard(cancel)
+            await _read(now)
+
+        cancel = async_call_later(self.hass, control.read_back, _fire)
+        self._timers.add(cancel)
 
     async def async_sync_schedule(
         self, program: str, ha_schedule: dict[str, Any], dry_run: bool = False
@@ -171,6 +191,7 @@ class NimbusHub:
         """The single resend of a write the energy manager did not confirm."""
         self._write_log.setdefault(control.write, deque()).append(time.monotonic())
         await self._publish(control.write, payload, 2)
+        self._schedule_read_back(control)
 
     async def _publish(self, write: str, payload: str, attempt: int, gap: float | None = None) -> None:
         topic = f"{self.ebusd_prefix}/{write}/set"
@@ -200,6 +221,8 @@ class NimbusHub:
         """Unsubscribe."""
         while self._unsubs:
             self._unsubs.pop()()
+        while self._timers:
+            self._timers.pop()()
         if self.clock is not None:
             self.clock.stop()
 
@@ -234,7 +257,9 @@ class NimbusHub:
             _LOGGER.debug("Ignoring non-JSON payload on %s", msg.topic)
             return
         if not isinstance(payload, dict):
-            return
+            if not msg.topic.startswith(f"{self.ebusd_prefix}/global/"):
+                return
+            payload = {"value": payload}  # ebusd status values are plain, not JSON objects
         self.last_payloads[msg.topic] = payload
         new: dict[str, list[NimbusEntity]] = {}
         for item, idx in routes:

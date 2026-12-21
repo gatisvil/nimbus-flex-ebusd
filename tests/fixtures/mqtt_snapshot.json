@@ -290,6 +290,12 @@
    "value": "on"
   }
  },
+ "ebusd/energymgr/heatpump_cooling_op_hours": {
+  "0": {
+   "name": "",
+   "value": 0
+  }
+ },
  "ebusd/energymgr/hp_mode_hours": {
   "cooling": {
    "value": 0
@@ -572,6 +578,11 @@
    "value": "off"
   }
  },
+ "ebusd/gateway/gateway_wifi": {
+  "onoff": {
+   "value": "on"
+  }
+ },
  "ebusd/gateway/gateway_wifi_state": {
   "0": {
    "name": "",
@@ -587,6 +598,8 @@
   }
  },
  "ebusd/global/running": true,
+ "ebusd/global/signal": true,
+ "ebusd/global/uptime": 1691709,
  "ebusd/heatpump/error_hist_0": {
   "code8": {
    "value": null

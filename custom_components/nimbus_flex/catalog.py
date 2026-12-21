@@ -497,6 +497,20 @@ for _z in (1, 2, 3):
 ITEMS.append(Item("frost_protection_temp", "Zone frost protection temperature", (("b", "6426", "v"),),
                   device_class=T, unit=C, precision=1, diagnostic=True))
 
+# ------------------------------------------------------------------ ebusd status and the last old MQTT gaps
+# ebusd publishes <prefix>/global/* as plain values, not JSON objects; the hub wraps them
+# as {"value": <value>}.
+ITEMS += [
+    Item("ebus_signal", "eBUS signal", (("e", "global/signal", "value"),),
+         platform="binary_sensor", device_class="connectivity", diagnostic=True),
+    Item("ebusd_uptime", "ebusd uptime", (("e", "global/uptime", "value"),),
+         device_class="duration", unit="s", state_class=MEAS, diagnostic=True, icon="mdi:timer-outline"),
+    Item("cooling_op_hours", "Heat pump cooling hours", (("e", "energymgr/heatpump_cooling_op_hours", "0"),),
+         device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
+    Item("gateway_wifi", "Wi-Fi", (("e", "gateway/gateway_wifi", "onoff"),),
+         platform="binary_sensor", device=GATEWAY, diagnostic=True, icon="mdi:wifi"),
+]
+
 BY_KEY: dict[str, Item] = {i.key: i for i in ITEMS}
 if len(BY_KEY) != len(ITEMS):  # pragma: no cover - guarded by tests too
     raise ValueError("duplicate catalogue key")
@@ -535,6 +549,9 @@ class Control:
     confirm: bool = True
     # writes of this message per rolling hour; None = WRITE_MAX_PER_HOUR
     max_per_hour: int | None = None
+    # seconds after a write to ask ebusd to read the value back (<write>/get), for
+    # messages that nothing else reads soon; None = no read-back
+    read_back: float | None = None
 
     @property
     def options(self) -> list[str] | None:
@@ -595,6 +612,10 @@ CONTROLS: list[Control] = [
                    (("e", "energymgr/z1_heat_offset_200e", "value"), ("e", "energymgr/z1_offset_confirm", "value"),
                     ("b", "6471", "v")), unit=C, attrs=MINMAX),
             min=-7, max=7, unit=C, reported_limits=True, zone=1, icon="mdi:chart-bell-curve"),
+    # gateway 0921 (Sensys 19.0.0); the old Home Assistant helper read it back after 3 s
+    Control("set_gateway_wifi", "Wi-Fi setting", "switch", "gateway/gateway_wifi",
+            _state("set_gateway_wifi", (("e", "gateway/gateway_wifi", "onoff"),), platform="binary_sensor"),
+            device=GATEWAY, icon="mdi:wifi", read_back=3),
 ]
 
 CONTROLS.append(
