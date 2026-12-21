@@ -28,7 +28,9 @@ def test_keys_unique_and_slugs() -> None:
 
 def test_strings_in_sync(tmp_path) -> None:
     before = (COMP / "strings.json").read_text(encoding="utf-8")
+    lv_before = (COMP / "translations" / "lv.json").read_text(encoding="utf-8")
     subprocess.run([sys.executable, str(COMP.parent.parent / "tools" / "gen_strings.py")], check=True)
     after = (COMP / "strings.json").read_text(encoding="utf-8")
     assert before == after, "run tools/gen_strings.py"
+    assert lv_before == (COMP / "translations" / "lv.json").read_text(encoding="utf-8"), "run tools/gen_strings.py"
     assert json.loads(after) == json.loads((COMP / "translations" / "en.json").read_text(encoding="utf-8"))

@@ -1,0 +1,958 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nimbus Flex",
+        "description": "Vienības no ebusd (MQTT JSON) un neobligātā BridgeNet dekodētāja. Vispirms jābūt iestatītai MQTT integrācijai.",
+        "data": {
+          "ebusd_prefix": "ebusd MQTT tēmas prefikss",
+          "decoder_prefix": "BridgeNet dekodētāja tēmas prefikss",
+          "zones": "Apkures zonu skaits",
+          "enable_writes": "Atļaut rakstīšanu",
+          "clock_sync": "Katru nakti sinhronizēt Sensys pulksteni"
+        },
+        "data_description": {
+          "ebusd_prefix": "ebusd --mqtttopic prefikss, parasti ebusd.",
+          "decoder_prefix": "decoder/bn.py tēmas prefikss, parasti nimbus_bn.",
+          "zones": "Zonu vienības tiek izveidotas tikai zonām līdz šim numuram.",
+          "enable_writes": "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
+          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
+        }
+      }
+    },
+    "error": {
+      "invalid_prefix": "Lieto tikai burtus, ciparus, _, - un /."
+    },
+    "abort": {
+      "already_configured": "Šis ebusd tēmas prefikss jau ir iestatīts."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nimbus Flex opcijas",
+        "description": "Pēc izmaiņām integrācija tiek pārlādēta.",
+        "data": {
+          "ebusd_prefix": "ebusd MQTT tēmas prefikss",
+          "decoder_prefix": "BridgeNet dekodētāja tēmas prefikss",
+          "zones": "Apkures zonu skaits",
+          "enable_writes": "Atļaut rakstīšanu",
+          "clock_sync": "Katru nakti sinhronizēt Sensys pulksteni"
+        },
+        "data_description": {
+          "ebusd_prefix": "ebusd --mqtttopic prefikss, parasti ebusd.",
+          "decoder_prefix": "decoder/bn.py tēmas prefikss, parasti nimbus_bn.",
+          "zones": "Zonu vienības tiek izveidotas tikai zonām līdz šim numuram.",
+          "enable_writes": "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
+          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
+        }
+      }
+    },
+    "error": {
+      "invalid_prefix": "Lieto tikai burtus, ciparus, _, - un /."
+    }
+  },
+  "device": {
+    "heat_pump": {
+      "name": "Nimbus siltumsūknis"
+    },
+    "energy_manager": {
+      "name": "Nimbus enerģijas pārvaldnieks"
+    },
+    "gateway": {
+      "name": "Nimbus vārteja"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "hp_main_pump": {
+        "name": "Galvenais sūknis"
+      },
+      "hp_ext_pump": {
+        "name": "Ārējais sūknis"
+      },
+      "flow_switch": {
+        "name": "Plūsmas slēdzis"
+      },
+      "shutoff_protection": {
+        "name": "Atslēgšanas aizsardzība"
+      },
+      "hp_anode": {
+        "name": "Anoda kļūme"
+      },
+      "backup_heater1": {
+        "name": "Rezerves sildītājs 1"
+      },
+      "tank_heater": {
+        "name": "KŪ tvertnes sildītājs"
+      },
+      "main_pump": {
+        "name": "Primārais sūknis"
+      },
+      "pump2": {
+        "name": "Sekundārais sūknis"
+      },
+      "heating_active": {
+        "name": "Apkure"
+      },
+      "dhw_active": {
+        "name": "Karstais ūdens"
+      },
+      "cooling_active": {
+        "name": "Dzesēšana"
+      },
+      "quiet_mode_enabled": {
+        "name": "Klusais režīms ieslēgts"
+      },
+      "quiet_mode_active": {
+        "name": "Klusais režīms aktīvs"
+      },
+      "holiday": {
+        "name": "Atvaļinājuma režīms"
+      },
+      "dhw_boost": {
+        "name": "KŪ boost"
+      },
+      "thermal_cleanse": {
+        "name": "KŪ termiskā tīrīšana"
+      },
+      "gateway_internet_time": {
+        "name": "Interneta laiks"
+      },
+      "buffer_activation": {
+        "name": "Buferis ieslēgts"
+      },
+      "cooling_function": {
+        "name": "Dzesēšanas funkcija"
+      },
+      "input_ta1": {
+        "name": "Telpas termostata ieeja TA1"
+      },
+      "input_ta2": {
+        "name": "Telpas termostata ieeja TA2"
+      },
+      "input_aux1": {
+        "name": "AUX 1 ieeja"
+      },
+      "input_aux2": {
+        "name": "AUX 2 ieeja"
+      },
+      "input_hv1": {
+        "name": "HV ieeja 1"
+      },
+      "input_hv2": {
+        "name": "HV ieeja 2"
+      },
+      "output_aux1": {
+        "name": "AUX 1 izeja"
+      },
+      "output_aux2": {
+        "name": "AUX 2 izeja"
+      },
+      "z1_heat_request": {
+        "name": "Z1 siltuma pieprasījums"
+      },
+      "z1_auto_winter": {
+        "name": "Z1 automātiskais ziemas režīms"
+      },
+      "z2_heat_request": {
+        "name": "Z2 siltuma pieprasījums"
+      },
+      "z2_auto_winter": {
+        "name": "Z2 automātiskais ziemas režīms"
+      },
+      "z3_heat_request": {
+        "name": "Z3 siltuma pieprasījums"
+      },
+      "z3_auto_winter": {
+        "name": "Z3 automātiskais ziemas režīms"
+      }
+    },
+    "button": {
+      "end_holiday": {
+        "name": "Beigt atvaļinājumu"
+      },
+      "sync_clock": {
+        "name": "Sinhronizēt Sensys pulksteni"
+      }
+    },
+    "datetime": {
+      "set_holiday_until": {
+        "name": "Atvaļinājums līdz"
+      }
+    },
+    "number": {
+      "set_dhw_comfort_temp": {
+        "name": "KŪ komforta temperatūra (iestatīt)"
+      },
+      "set_dhw_reduced_temp": {
+        "name": "KŪ eko temperatūra (iestatīt)"
+      },
+      "set_buffer_comfort": {
+        "name": "Bufera komforta temperatūra (iestatīt)"
+      },
+      "set_buffer_eco": {
+        "name": "Bufera eko temperatūra (iestatīt)"
+      },
+      "set_z1_curve_offset": {
+        "name": "Z1 līknes nobīde (iestatīt)"
+      }
+    },
+    "select": {
+      "set_dhw_comfort_function": {
+        "name": "KŪ komforta funkcija (iestatīt)",
+        "state": {
+          "off": "Izslēgts",
+          "by_program": "Pēc laika programmas",
+          "always": "Vienmēr ieslēgts"
+        }
+      },
+      "set_z1_mode": {
+        "name": "Z1 režīms (iestatīt)",
+        "state": {
+          "heat": "Apkure",
+          "auto": "Auto (laika programma)"
+        }
+      }
+    },
+    "sensor": {
+      "flow_temp": {
+        "name": "Turpgaitas temperatūra"
+      },
+      "return_temp": {
+        "name": "Atgaitas temperatūra"
+      },
+      "flow_rate": {
+        "name": "Ūdens plūsma"
+      },
+      "electric_power": {
+        "name": "Elektriskā jauda"
+      },
+      "compressor_frequency": {
+        "name": "Kompresora frekvence"
+      },
+      "hp_mode": {
+        "name": "Siltumsūkņa režīms",
+        "state": {
+          "off": "Izslēgts",
+          "stand_by": "Gaidstāve",
+          "cooling": "Dzesēšana",
+          "heating": "Apkure",
+          "heating_boost": "Apkures boost",
+          "cooling_boost": "Dzesēšanas boost",
+          "heating_rating": "Apkures jaudas tests",
+          "cooling_rating": "Dzesēšanas jaudas tests",
+          "freeze_protection": "Aizsardzība pret sasalšanu",
+          "defrost": "Atkausēšana",
+          "overtemp_protection": "Pārkaršanas aizsardzība",
+          "timeguard": "Pārtraukuma taimeris",
+          "system_fail": "Sistēmas kļūme",
+          "hard_system_fail": "Smaga sistēmas kļūme",
+          "pump_down": "Aukstumaģenta savākšana",
+          "soft_fail": "Viegla kļūme",
+          "rating_only_fan": "Jaudas tests (tikai ventilators)",
+          "defrost_17": "Atkausēšana (17)",
+          "cascade_heating": "Kaskādes apkure",
+          "cascade_cooling": "Kaskādes dzesēšana"
+        }
+      },
+      "discharge_temp": {
+        "name": "Kompresora izplūdes temperatūra"
+      },
+      "evaporator_temp": {
+        "name": "Iztvaicētāja temperatūra"
+      },
+      "condenser_out_temp": {
+        "name": "Kondensatora izejas temperatūra"
+      },
+      "suction_temp": {
+        "name": "Iesūkšanas temperatūra"
+      },
+      "target_evaporation_temp": {
+        "name": "Mērķa iztvaikošanas temperatūra"
+      },
+      "evaporator_pressure": {
+        "name": "Iztvaicētāja spiediens"
+      },
+      "condenser_pressure": {
+        "name": "Kondensatora spiediens"
+      },
+      "expansion_valve": {
+        "name": "Izplešanās vārsta stāvoklis"
+      },
+      "fan1_speed": {
+        "name": "Ventilatora 1 ātrums"
+      },
+      "fan2_speed": {
+        "name": "Ventilatora 2 ātrums"
+      },
+      "compressor_starts": {
+        "name": "Kompresora starti"
+      },
+      "run_hours": {
+        "name": "Darba stundas"
+      },
+      "defrost_hours": {
+        "name": "Atkausēšanas stundas"
+      },
+      "hp_last_error": {
+        "name": "Pēdējā kļūda (vēsture)"
+      },
+      "hp_firmware": {
+        "name": "Programmaparatūras versija"
+      },
+      "inverter_nominal_power": {
+        "name": "Invertora nominālā jauda"
+      },
+      "three_way_valve": {
+        "name": "Trīsvirzienu vārsts",
+        "state": {
+          "dhw": "Karstais ūdens",
+          "heat": "Apkure"
+        }
+      },
+      "outdoor_temp": {
+        "name": "Āra temperatūra"
+      },
+      "system_flow_temp": {
+        "name": "Sistēmas turpgaitas temperatūra"
+      },
+      "flow_setpoint": {
+        "name": "Turpgaitas mērķis"
+      },
+      "dhw_tank_temp": {
+        "name": "KŪ tvertnes temperatūra"
+      },
+      "buffer_upper_temp": {
+        "name": "Bufera augšas temperatūra"
+      },
+      "buffer_lower_temp": {
+        "name": "Bufera apakšas temperatūra"
+      },
+      "ch_pressure": {
+        "name": "Apkures loka spiediens"
+      },
+      "ch_electric_energy": {
+        "name": "Apkures elektroenerģija"
+      },
+      "dhw_electric_energy": {
+        "name": "KŪ elektroenerģija"
+      },
+      "cooling_electric_energy": {
+        "name": "Dzesēšanas elektroenerģija"
+      },
+      "heating_hours": {
+        "name": "Apkures stundas"
+      },
+      "dhw_hours": {
+        "name": "KŪ stundas"
+      },
+      "cooling_hours": {
+        "name": "Dzesēšanas stundas"
+      },
+      "buffer_charge_hours": {
+        "name": "Bufera uzlādes stundas"
+      },
+      "backup_heater1_hours": {
+        "name": "Rezerves sildītāja 1 stundas"
+      },
+      "backup_heater2_hours": {
+        "name": "Rezerves sildītāja 2 stundas"
+      },
+      "em_state": {
+        "name": "Pārvaldnieka stāvoklis",
+        "state": {
+          "standby": "Gaidstāve",
+          "antifreeze": "Pretsala aizsardzība",
+          "heating": "Apkure",
+          "heating_temp_reached": "Apkures temperatūra sasniegta",
+          "dhw": "Karstais ūdens",
+          "thermal_cleanse": "Termiskā tīrīšana",
+          "air_purge": "Atgaisošana",
+          "chimney": "Skursteņa režīms",
+          "floor_drying": "Grīdas žāvēšana",
+          "no_heat_generation": "Nav siltuma ražošanas",
+          "manual": "Manuāli",
+          "error": "Kļūda",
+          "initialization": "Inicializācija",
+          "off": "Izslēgts",
+          "cooling": "Dzesēšana",
+          "dhw_antifreeze": "KŪ pretsala aizsardzība",
+          "pv": "PV",
+          "dehumidification": "Mitruma samazināšana",
+          "pump_down": "Aukstumaģenta savākšana",
+          "defrost": "Atkausēšana",
+          "buffer_heating_dhw": "Bufera sildīšana + KŪ",
+          "buffer_cooling_dhw": "Bufera dzesēšana + KŪ",
+          "buffer_heating": "Bufera sildīšana",
+          "buffer_cooling": "Bufera dzesēšana",
+          "automatic_calibration": "Automātiskā kalibrēšana"
+        }
+      },
+      "dhw_valve": {
+        "name": "KŪ pārslēgšanas vārsts",
+        "state": {
+          "dhw": "Karstais ūdens",
+          "heat": "Apkure"
+        }
+      },
+      "quiet_start": {
+        "name": "Klusā režīma sākums"
+      },
+      "quiet_end": {
+        "name": "Klusā režīma beigas"
+      },
+      "active_error": {
+        "name": "Aktīvā kļūda"
+      },
+      "em_current_error": {
+        "name": "Pašreizējā kļūda"
+      },
+      "em_last_error": {
+        "name": "Pēdējā kļūda (vēsture)"
+      },
+      "em_firmware": {
+        "name": "Programmaparatūras versija"
+      },
+      "sensys_clock_offset": {
+        "name": "Sensys pulksteņa nobīde"
+      },
+      "buffer_status": {
+        "name": "Bufera stāvoklis",
+        "state": {
+          "absent": "Nav",
+          "disabled": "Atspējots",
+          "off": "Izslēgts",
+          "charged": "Uzlādēts",
+          "charge_request": "Uzlādes pieprasījums",
+          "antifreeze": "Pretsala aizsardzība",
+          "high_probe_error": "Augšējā devēja kļūda",
+          "overtemperature": "Pārkaršana",
+          "electric_charge_request": "Elektriskās uzlādes pieprasījums",
+          "pv_charge_request": "PV uzlādes pieprasījums"
+        }
+      },
+      "buffer_setpoint_in_effect": {
+        "name": "Bufera faktiskais mērķis"
+      },
+      "buffer_setpoint_level": {
+        "name": "Bufera mērķa līmenis",
+        "state": {
+          "reduced": "Pazemināts",
+          "comfort": "Komforts"
+        }
+      },
+      "buffer_comfort_setpoint": {
+        "name": "Bufera komforta temperatūra"
+      },
+      "buffer_eco_setpoint": {
+        "name": "Bufera eko temperatūra"
+      },
+      "buffer_hysteresis": {
+        "name": "Bufera histerēze"
+      },
+      "buffer_control_mode": {
+        "name": "Bufera vadības režīms",
+        "state": {
+          "fixed": "Fiksēts",
+          "time_based": "Pēc laika",
+          "other": "Cits"
+        }
+      },
+      "dhw_comfort_temp": {
+        "name": "KŪ komforta temperatūra"
+      },
+      "dhw_reduced_temp": {
+        "name": "KŪ eko temperatūra"
+      },
+      "dhw_target_now": {
+        "name": "KŪ pašreizējais mērķis"
+      },
+      "dhw_program_level": {
+        "name": "KŪ programmas līmenis",
+        "state": {
+          "eco": "Eko",
+          "comfort": "Komforts"
+        }
+      },
+      "dhw_comfort_function": {
+        "name": "KŪ komforta funkcija",
+        "state": {
+          "off": "Izslēgts",
+          "by_program": "Pēc laika programmas",
+          "always": "Vienmēr ieslēgts"
+        }
+      },
+      "thermal_cleanse_start": {
+        "name": "KŪ termiskās tīrīšanas sākums"
+      },
+      "thermal_cleanse_temp": {
+        "name": "KŪ termiskās tīrīšanas temperatūra"
+      },
+      "probe_6213": {
+        "name": "Devējs 6213 (neapstiprināts)"
+      },
+      "counter_4ada": {
+        "name": "Skaitītājs 4ada (neapstiprināts)"
+      },
+      "counter_4cda": {
+        "name": "Skaitītājs 4cda (neapstiprināts)"
+      },
+      "value_4bfd": {
+        "name": "4bfd siltuma avoti (neapstiprināts)"
+      },
+      "gateway_wifi_state": {
+        "name": "Wi-Fi stāvoklis"
+      },
+      "gateway_weather_temp": {
+        "name": "Interneta āra temperatūra"
+      },
+      "buffer_schedule_now": {
+        "name": "Bufera grafiks tagad",
+        "state": {
+          "comfort": "Komforts",
+          "eco": "Eko"
+        }
+      },
+      "dhw_schedule_now": {
+        "name": "KŪ grafiks tagad",
+        "state": {
+          "comfort": "Komforts",
+          "eco": "Eko"
+        }
+      },
+      "z1_schedule_now": {
+        "name": "Z1 grafiks tagad",
+        "state": {
+          "comfort": "Komforts",
+          "eco": "Eko"
+        }
+      },
+      "heating_mode": {
+        "name": "Apkures režīms"
+      },
+      "hybrid_status": {
+        "name": "Hibrīda stāvoklis"
+      },
+      "buffer_charge_mode": {
+        "name": "Bufera uzlādes režīms",
+        "state": {
+          "not_defined": "Nav noteikts",
+          "partial": "Daļēja",
+          "full": "Pilna"
+        }
+      },
+      "thermal_cleanse_interval": {
+        "name": "KŪ termiskās tīrīšanas biežums"
+      },
+      "heating_boost_time": {
+        "name": "Apkures boost laiks"
+      },
+      "em_error_history_1": {
+        "name": "Kļūdu vēsture 1"
+      },
+      "em_error_history_2": {
+        "name": "Kļūdu vēsture 2"
+      },
+      "em_error_history_3": {
+        "name": "Kļūdu vēsture 3"
+      },
+      "em_error_history_4": {
+        "name": "Kļūdu vēsture 4"
+      },
+      "em_error_history_5": {
+        "name": "Kļūdu vēsture 5"
+      },
+      "em_error_history_6": {
+        "name": "Kļūdu vēsture 6"
+      },
+      "em_error_history_7": {
+        "name": "Kļūdu vēsture 7"
+      },
+      "em_error_history_8": {
+        "name": "Kļūdu vēsture 8"
+      },
+      "em_error_history_9": {
+        "name": "Kļūdu vēsture 9"
+      },
+      "hp_error_history_1": {
+        "name": "Kļūdu vēsture 1"
+      },
+      "hp_error_history_2": {
+        "name": "Kļūdu vēsture 2"
+      },
+      "hp_error_history_3": {
+        "name": "Kļūdu vēsture 3"
+      },
+      "hp_error_history_4": {
+        "name": "Kļūdu vēsture 4"
+      },
+      "hp_error_history_5": {
+        "name": "Kļūdu vēsture 5"
+      },
+      "hp_error_history_6": {
+        "name": "Kļūdu vēsture 6"
+      },
+      "hp_error_history_7": {
+        "name": "Kļūdu vēsture 7"
+      },
+      "hp_error_history_8": {
+        "name": "Kļūdu vēsture 8"
+      },
+      "hp_error_history_9": {
+        "name": "Kļūdu vēsture 9"
+      },
+      "inst_ch_heaters_logic": {
+        "name": "Apkures rezerves sildītāja loģika"
+      },
+      "inst_ch_heaters_stages": {
+        "name": "Apkures rezerves sildītāja pakāpes"
+      },
+      "inst_dhw_heaters_logic": {
+        "name": "KŪ rezerves sildītāja loģika"
+      },
+      "inst_dhw_heaters_stages": {
+        "name": "KŪ rezerves sildītāja pakāpes"
+      },
+      "inst_dhw_heaters_delay": {
+        "name": "KŪ rezerves sildītāja aizture"
+      },
+      "inst_dhw_heaters_release_integral": {
+        "name": "KŪ rezerves sildītāja ieslēgšanas integrālis"
+      },
+      "inst_dhw_heaters_tank_heater": {
+        "name": "KŪ tvertnes sildītāja tips"
+      },
+      "inst_dhw_heaters_max_charge_time": {
+        "name": "KŪ maksimālais uzsildes laiks"
+      },
+      "inst_ext_limits_boiler_off_temp": {
+        "name": "Katla izslēgšanas āra temperatūra"
+      },
+      "inst_ext_limits_hp_off_ch_temp": {
+        "name": "Siltumsūknis neapkurina zem"
+      },
+      "inst_ext_limits_hp_off_dhw_temp": {
+        "name": "Siltumsūknis nesilda KŪ zem"
+      },
+      "inst_misc1_heating_mode": {
+        "name": "Uzstādītāja apkures režīms"
+      },
+      "inst_misc1_antiblock": {
+        "name": "Sūkņa pretbloķēšana"
+      },
+      "inst_misc2_floor_dry": {
+        "name": "Grīdas žāvēšanas programma"
+      },
+      "inst_misc2_dhw_rating": {
+        "name": "KŪ jaudas tests"
+      },
+      "inst_misc2_solar_integration": {
+        "name": "Saules integrācija"
+      },
+      "inst_offsets_heat_lwt_offset": {
+        "name": "Apkures turpgaitas nobīde"
+      },
+      "inst_offsets_cool_lwt_offset": {
+        "name": "Dzesēšanas turpgaitas nobīde"
+      },
+      "inst_offsets_pv_dhw_offset": {
+        "name": "PV KŪ nobīde"
+      },
+      "inst_pressure_min": {
+        "name": "Minimālais sistēmas spiediens"
+      },
+      "inst_pressure_warning": {
+        "name": "Spiediena brīdinājuma līmenis"
+      },
+      "inst_pressure_fill": {
+        "name": "Uzpildes spiediens"
+      },
+      "inst_pump_operation": {
+        "name": "Primārā sūkņa darbība"
+      },
+      "inst_pump_aux_p2": {
+        "name": "Sekundārā sūkņa funkcija"
+      },
+      "inst_unit_indoor_unit_type": {
+        "name": "Iekšējā bloka tips"
+      },
+      "inst_unit_outdoor_unit_type": {
+        "name": "Ārējā bloka tips"
+      },
+      "inst_unit_tank_control": {
+        "name": "Tvertnes vadība"
+      },
+      "inst_unit_flow_sensor_select": {
+        "name": "Plūsmas devēja izvēle"
+      },
+      "inst_unit_heater_block_type": {
+        "name": "Sildītāja bloka tips"
+      },
+      "inst_unit_aux1_in_function": {
+        "name": "AUX 1 ieejas funkcija"
+      },
+      "inst_unit_aux2_in_function": {
+        "name": "AUX 2 ieejas funkcija"
+      },
+      "inst_tdm_hp_heater_config": {
+        "name": "Siltumsūkņa sildītāja konfigurācija"
+      },
+      "inst_tdm_pump_min_pwm": {
+        "name": "Sūkņa minimālais PWM"
+      },
+      "inst_tdm_pump_max_pwm": {
+        "name": "Sūkņa maksimālais PWM"
+      },
+      "z1_comfort_temp": {
+        "name": "Z1 dienas temperatūra"
+      },
+      "z1_reduced_temp": {
+        "name": "Z1 nakts temperatūra"
+      },
+      "z1_room_target": {
+        "name": "Z1 pašreizējais telpas mērķis"
+      },
+      "z1_flow_target": {
+        "name": "Z1 turpgaitas mērķis"
+      },
+      "z1_mode": {
+        "name": "Z1 zonas režīms",
+        "state": {
+          "off": "Izslēgts",
+          "heat": "Apkure",
+          "auto": "Auto (laika programma)"
+        }
+      },
+      "z1_curve_offset": {
+        "name": "Z1 līknes nobīde"
+      },
+      "z1_curve_slope": {
+        "name": "Z1 apkures līknes slīpums"
+      },
+      "z1_fixed_flow": {
+        "name": "Z1 fiksētā turpgaita"
+      },
+      "z1_flow_max": {
+        "name": "Z1 maks. turpgaita"
+      },
+      "z1_flow_min": {
+        "name": "Z1 min. turpgaita"
+      },
+      "z1_temp_range": {
+        "name": "Z1 temperatūras diapazons",
+        "state": {
+          "low": "Zemā temperatūra",
+          "high": "Augstā temperatūra"
+        }
+      },
+      "z1_thermoregulation": {
+        "name": "Z1 termoregulācijas tips"
+      },
+      "z1_room_influence": {
+        "name": "Z1 telpas ietekme"
+      },
+      "z1_heat_request_mode": {
+        "name": "Z1 siltuma pieprasījuma režīms"
+      },
+      "z1_auto_winter_threshold": {
+        "name": "Z1 ziemas režīma slieksnis"
+      },
+      "z2_comfort_temp": {
+        "name": "Z2 dienas temperatūra"
+      },
+      "z2_reduced_temp": {
+        "name": "Z2 nakts temperatūra"
+      },
+      "z2_room_target": {
+        "name": "Z2 pašreizējais telpas mērķis"
+      },
+      "z2_flow_target": {
+        "name": "Z2 turpgaitas mērķis"
+      },
+      "z2_mode": {
+        "name": "Z2 zonas režīms",
+        "state": {
+          "off": "Izslēgts",
+          "heat": "Apkure",
+          "auto": "Auto (laika programma)"
+        }
+      },
+      "z2_curve_offset": {
+        "name": "Z2 līknes nobīde"
+      },
+      "z2_curve_slope": {
+        "name": "Z2 apkures līknes slīpums"
+      },
+      "z2_fixed_flow": {
+        "name": "Z2 fiksētā turpgaita"
+      },
+      "z2_flow_max": {
+        "name": "Z2 maks. turpgaita"
+      },
+      "z2_flow_min": {
+        "name": "Z2 min. turpgaita"
+      },
+      "z2_temp_range": {
+        "name": "Z2 temperatūras diapazons",
+        "state": {
+          "low": "Zemā temperatūra",
+          "high": "Augstā temperatūra"
+        }
+      },
+      "z2_thermoregulation": {
+        "name": "Z2 termoregulācijas tips"
+      },
+      "z2_room_influence": {
+        "name": "Z2 telpas ietekme"
+      },
+      "z2_heat_request_mode": {
+        "name": "Z2 siltuma pieprasījuma režīms"
+      },
+      "z2_auto_winter_threshold": {
+        "name": "Z2 ziemas režīma slieksnis"
+      },
+      "z3_comfort_temp": {
+        "name": "Z3 dienas temperatūra"
+      },
+      "z3_reduced_temp": {
+        "name": "Z3 nakts temperatūra"
+      },
+      "z3_room_target": {
+        "name": "Z3 pašreizējais telpas mērķis"
+      },
+      "z3_flow_target": {
+        "name": "Z3 turpgaitas mērķis"
+      },
+      "z3_mode": {
+        "name": "Z3 zonas režīms",
+        "state": {
+          "off": "Izslēgts",
+          "heat": "Apkure",
+          "auto": "Auto (laika programma)"
+        }
+      },
+      "z3_curve_offset": {
+        "name": "Z3 līknes nobīde"
+      },
+      "z3_curve_slope": {
+        "name": "Z3 apkures līknes slīpums"
+      },
+      "z3_fixed_flow": {
+        "name": "Z3 fiksētā turpgaita"
+      },
+      "z3_flow_max": {
+        "name": "Z3 maks. turpgaita"
+      },
+      "z3_flow_min": {
+        "name": "Z3 min. turpgaita"
+      },
+      "z3_temp_range": {
+        "name": "Z3 temperatūras diapazons",
+        "state": {
+          "low": "Zemā temperatūra",
+          "high": "Augstā temperatūra"
+        }
+      },
+      "z3_thermoregulation": {
+        "name": "Z3 termoregulācijas tips"
+      },
+      "z3_room_influence": {
+        "name": "Z3 telpas ietekme"
+      },
+      "z3_heat_request_mode": {
+        "name": "Z3 siltuma pieprasījuma režīms"
+      },
+      "z3_auto_winter_threshold": {
+        "name": "Z3 ziemas režīma slieksnis"
+      },
+      "frost_protection_temp": {
+        "name": "Zonu sala aizsardzības temperatūra"
+      }
+    },
+    "switch": {
+      "set_dhw_boost": {
+        "name": "KŪ boost (iestatīt)"
+      },
+      "set_quiet_mode": {
+        "name": "Klusais režīms (iestatīt)"
+      }
+    },
+    "time": {
+      "set_quiet_start": {
+        "name": "Klusā režīma sākums (iestatīt)"
+      },
+      "set_quiet_end": {
+        "name": "Klusā režīma beigas (iestatīt)"
+      },
+      "set_thermal_cleanse_start": {
+        "name": "KŪ termiskās tīrīšanas sākums (iestatīt)"
+      }
+    }
+  },
+  "exceptions": {
+    "writes_disabled": {
+      "message": "Rakstīšana integrācijas opcijās ir izslēgta."
+    },
+    "write_too_soon": {
+      "message": "Pagaidi {seconds} s, pirms šo iestatījumu raksti vēlreiz."
+    },
+    "write_limit": {
+      "message": "Šis iestatījums pēdējā stundā ierakstīts {count} reizes. Rakstīšana apturēta, lai saudzētu siltumsūkņa atmiņu."
+    },
+    "out_of_range": {
+      "message": "Vērtībai jābūt no {min} līdz {max}."
+    },
+    "holiday_past": {
+      "message": "Atvaļinājuma beigām jābūt vismaz 10 minūtes nākotnē."
+    },
+    "no_entry": {
+      "message": "Izvēlies Nimbus Flex ierakstu (config_entry_id)."
+    },
+    "schedule_entity": {
+      "message": "Grafiks {entity_id} nav atrasts."
+    },
+    "schedule_unknown": {
+      "message": "Pašreizējā programma vēl nav zināma. BridgeNet dekodētājam tā jānolasa no Sensys."
+    },
+    "schedule_blocks": {
+      "message": "Sensys atļauj ne vairāk kā 4 komforta posmus dienā: {days}."
+    },
+    "schedule_zone": {
+      "message": "Šī zona integrācijas opcijās nav ieslēgta."
+    }
+  },
+  "selector": {
+    "program": {
+      "options": {
+        "buffer": "Buferis",
+        "dhw": "Karstais ūdens",
+        "zone_1": "1. zona"
+      }
+    }
+  },
+  "services": {
+    "sync_schedule": {
+      "name": "Sinhronizēt nedēļas programmu",
+      "description": "Nosūta Home Assistant grafika komforta posmus uz Nimbus nedēļas programmu. Tiek ierakstītas tikai atšķirīgās pusdienas. Laiki tiek noapaļoti līdz 30 minūtēm.",
+      "fields": {
+        "program": {
+          "name": "Programma",
+          "description": "Maināmā Nimbus nedēļas programma."
+        },
+        "schedule_entity": {
+          "name": "Grafiks",
+          "description": "Grafika palīgs, kura posmi ir komforta periodi."
+        },
+        "dry_run": {
+          "name": "Tikai pārbaudīt",
+          "description": "Tikai salīdzina un atgriež, kas tiktu nosūtīts."
+        },
+        "config_entry_id": {
+          "name": "Integrācijas ieraksts",
+          "description": "Vajadzīgs tikai, ja ir vairāki Nimbus Flex ieraksti."
+        }
+      }
+    }
+  }
+}

@@ -52,6 +52,17 @@
       "invalid_prefix": "Use letters, digits, _, - and / only."
     }
   },
+  "device": {
+    "heat_pump": {
+      "name": "Nimbus heat pump"
+    },
+    "energy_manager": {
+      "name": "Nimbus energy manager"
+    },
+    "gateway": {
+      "name": "Nimbus gateway"
+    }
+  },
   "entity": {
     "binary_sensor": {
       "hp_main_pump": {

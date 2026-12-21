@@ -2,7 +2,8 @@
 
 `custom_components/nimbus_flex` is a Home Assistant integration that turns the MQTT
 messages of ebusd and of the BridgeNet decoder (`decoder/bn.py`) into ready-made
-entities with units, device classes, state classes and English names.
+entities with units, device classes, state classes and English or Latvian names (from
+the Home Assistant language setting).
 
 **By default it only reads.** It subscribes to MQTT topics and publishes nothing, so it
 cannot change the heat pump and adds no traffic on the eBUS. Controls that write
@@ -157,6 +158,33 @@ the decoder has seen it. The half-day writes share one rate limit of 42 per hour
 (three full weeks). This replaces the `nimbus_*_grafiks_salidzinat` / `_sutit` scripts
 in `homeassistant/scripts/`.
 
+#### Schedule card
+
+The integration brings a Lovelace card and loads it on every dashboard itself (no
+dashboard resource to add). It shows a weekly program as Sensys has it next to a
+schedule helper, marks the half-hours that differ, and sends the differences with
+`nimbus_flex.sync_schedule`: **Send to heat pump** first does a dry run and shows
+which half-days would be written; nothing is written until you confirm. **Edit
+schedule** opens the helper's weekly editor. The texts follow the user's language
+(English or Latvian).
+
+```yaml
+type: custom:nimbus-flex-schedule-card
+programs:
+  - program: dhw                 # dhw | buffer | zone_1
+    schedule_entity: schedule.nimbus_ku_grafiks
+  - program: buffer
+    schedule_entity: schedule.nimbus_bufera_grafiks
+```
+
+The card finds the integration's *schedule now* sensor and the comfort/eco setpoints
+for the legend by itself. Optional per program: `name`, `comfort_label`, `eco_label`,
+`nimbus_entity`, `comfort_entity`, `eco_entity`; for the card: `title`,
+`config_entry_id`, `show_now_line`, `show_legend`. It replaces
+`homeassistant/cards/nimbus-schedule-card.js` with its `input_text` status helpers and
+compare/send scripts; the two cards have different names, so both can stay installed
+while you switch.
+
 ### Sensys clock
 
 The **Sync Sensys clock** button sends the Home Assistant time to Sensys (`2070`) at
@@ -191,11 +219,15 @@ new entities first. With writes enabled, the template helpers that wrote through
 
 ## Development
 
-- `python3 tools/gen_strings.py` regenerates `strings.json` and `translations/en.json`
-  from the catalogue. Run it after changing `catalog.py`; a test fails if they differ.
+- `python3 tools/gen_strings.py` regenerates `strings.json`, `translations/en.json`
+  and `translations/lv.json` from the catalogue. Run it after changing `catalog.py`; a
+  test fails if they differ. Latvian texts are in `tools/translations_lv.py`; the
+  script stops and lists any English text that has no Latvian one yet.
+- The schedule card is `www/nimbus-flex-schedule-card.js` (plain JavaScript, no build
+  step). Its `CARD_VERSION` must match the manifest version (a test checks it).
 - Tests: `pip install -r requirements_test.txt && python -m pytest`. They load a real
   MQTT snapshot from this installation (`tests/fixtures/mqtt_snapshot.json`).
 - GitHub Actions run hassfest, the HACS validation and the tests on every pull request.
 
-To add another language, copy `translations/en.json` to `translations/<code>.json`
-and translate the values (keys stay the same).
+To add another language, add a table like `tools/translations_lv.py` and write it out
+in `tools/gen_strings.py`, and add the card texts to `STRINGS` in the card.

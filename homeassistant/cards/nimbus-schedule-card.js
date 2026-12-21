@@ -2,6 +2,9 @@
  * Nimbus Schedule Card (Home Assistant Lovelace custom element)
  * Visualizes Nimbus eBUS weekly schedule vs. HA schedule helper, highlights differences,
  * and provides safe actions (edit via helpers page, compare script, send script with confirmation).
+ *
+ * Superseded by the card bundled with the nimbus_flex integration
+ * (custom:nimbus-flex-schedule-card, see docs/home-assistant-integration.md).
  */
 
 const DAYS_MON_TO_SUN = [1, 2, 3, 4, 5, 6, 0];
