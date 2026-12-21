@@ -24,9 +24,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # brands: the integration is not in home-assistant/brands (yet).
-          # description, topics: remove from this list once the repository has a description and topics.
-          ignore: brands description topics
 
   tests:
     runs-on: ubuntu-latest
