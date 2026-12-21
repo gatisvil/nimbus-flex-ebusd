@@ -155,17 +155,26 @@
       "z1_auto_winter": {
         "name": "Zone 1 automatic winter mode"
       },
+      "z1_quick_setback": {
+        "name": "Zone 1 quick night setback"
+      },
       "z2_heat_request": {
         "name": "Zone 2 heat request"
       },
       "z2_auto_winter": {
         "name": "Zone 2 automatic winter mode"
       },
+      "z2_quick_setback": {
+        "name": "Zone 2 quick night setback"
+      },
       "z3_heat_request": {
         "name": "Zone 3 heat request"
       },
       "z3_auto_winter": {
         "name": "Zone 3 automatic winter mode"
+      },
+      "z3_quick_setback": {
+        "name": "Zone 3 quick night setback"
       }
     },
     "button": {
@@ -298,6 +307,9 @@
       "hp_last_error": {
         "name": "Last error (history)"
       },
+      "inverter_error": {
+        "name": "Last inverter error code"
+      },
       "hp_firmware": {
         "name": "Firmware version"
       },
@@ -350,6 +362,12 @@
       "cooling_hours": {
         "name": "Cooling hours"
       },
+      "dhw_buffer_hours": {
+        "name": "DHW and buffer hours"
+      },
+      "hp_only_hours": {
+        "name": "Heat pump only hours"
+      },
       "buffer_charge_hours": {
         "name": "Buffer charge hours"
       },
@@ -396,6 +414,13 @@
           "heat": "Heating"
         }
       },
+      "cool_valve": {
+        "name": "Cooling diverter valve",
+        "state": {
+          "heat": "Heating",
+          "cool": "Cool"
+        }
+      },
       "quiet_start": {
         "name": "Quiet mode start"
       },
@@ -410,6 +435,12 @@
       },
       "em_last_error": {
         "name": "Last error (history)"
+      },
+      "em_last_error_code": {
+        "name": "Last error"
+      },
+      "hv_input1_config": {
+        "name": "HV input 1 configuration"
       },
       "em_firmware": {
         "name": "Firmware version"
@@ -542,6 +573,9 @@
           "full": "Full"
         }
       },
+      "buffer_setpoint_mode": {
+        "name": "Buffer setpoint mode"
+      },
       "thermal_cleanse_interval": {
         "name": "Thermal cleanse interval"
       },
@@ -608,6 +642,15 @@
       "inst_ch_heaters_stages": {
         "name": "Heating backup heater stages"
       },
+      "inst_ch_heaters_p6f8c": {
+        "name": "Heating backup heater release integral"
+      },
+      "inst_ch_heaters_p708c": {
+        "name": "Heating backup heater reset integral"
+      },
+      "inst_ch_heaters_pda8d": {
+        "name": "Heating backup heater delay"
+      },
       "inst_dhw_heaters_logic": {
         "name": "DHW backup heater logic"
       },
@@ -622,6 +665,9 @@
       },
       "inst_dhw_heaters_tank_heater": {
         "name": "DHW tank heater type"
+      },
+      "inst_dhw_heaters_dhw_mode": {
+        "name": "DHW operation mode"
       },
       "inst_dhw_heaters_max_charge_time": {
         "name": "DHW maximum charge time"
@@ -641,8 +687,23 @@
       "inst_misc1_antiblock": {
         "name": "Pump anti-block"
       },
+      "inst_misc1_pcc8f": {
+        "name": "Humidity alarm threshold"
+      },
+      "inst_misc1_pcd8f": {
+        "name": "Humidity alarm hysteresis"
+      },
       "inst_misc2_floor_dry": {
         "name": "Floor drying program"
+      },
+      "inst_misc2_pc846": {
+        "name": "Floor drying remaining days"
+      },
+      "inst_misc2_p7c2b": {
+        "name": "Floor drying flow setpoint"
+      },
+      "inst_misc2_opentherm": {
+        "name": "OpenTherm gateway"
       },
       "inst_misc2_dhw_rating": {
         "name": "DHW rating"
@@ -674,6 +735,18 @@
       "inst_pump_aux_p2": {
         "name": "Secondary pump function"
       },
+      "inst_pump_pd527": {
+        "name": "Heating pump pre-run time"
+      },
+      "inst_pump_pd627": {
+        "name": "Pre-run retry time"
+      },
+      "inst_pump_pd727": {
+        "name": "Heating pump overrun"
+      },
+      "inst_pump_pc58f": {
+        "name": "Antifreeze heat pump circulator control"
+      },
       "inst_unit_indoor_unit_type": {
         "name": "Indoor unit type"
       },
@@ -686,6 +759,9 @@
       "inst_unit_flow_sensor_select": {
         "name": "Flow sensor selection"
       },
+      "inst_unit_humidity_zone": {
+        "name": "Humidity input zone"
+      },
       "inst_unit_heater_block_type": {
         "name": "Heater block type"
       },
@@ -697,6 +773,9 @@
       },
       "inst_tdm_hp_heater_config": {
         "name": "Heat pump heater configuration"
+      },
+      "inst_tdm_flow_sensor_type": {
+        "name": "TDM flow sensor type"
       },
       "inst_tdm_pump_min_pwm": {
         "name": "Pump minimum PWM"
@@ -758,6 +837,12 @@
       "z1_auto_winter_threshold": {
         "name": "Zone 1 winter mode threshold"
       },
+      "z1_auto_winter_delay": {
+        "name": "Zone 1 winter mode delay"
+      },
+      "z1_controller": {
+        "name": "Zone 1 heating controller"
+      },
       "z2_comfort_temp": {
         "name": "Zone 2 comfort temperature"
       },
@@ -812,6 +897,12 @@
       "z2_auto_winter_threshold": {
         "name": "Zone 2 winter mode threshold"
       },
+      "z2_auto_winter_delay": {
+        "name": "Zone 2 winter mode delay"
+      },
+      "z2_controller": {
+        "name": "Zone 2 heating controller"
+      },
       "z3_comfort_temp": {
         "name": "Zone 3 comfort temperature"
       },
@@ -865,6 +956,12 @@
       },
       "z3_auto_winter_threshold": {
         "name": "Zone 3 winter mode threshold"
+      },
+      "z3_auto_winter_delay": {
+        "name": "Zone 3 winter mode delay"
+      },
+      "z3_controller": {
+        "name": "Zone 3 heating controller"
       },
       "frost_protection_temp": {
         "name": "Zone frost protection temperature"
