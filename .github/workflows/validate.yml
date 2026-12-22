@@ -21,12 +21,11 @@ jobs:
   hacs:
     runs-on: ubuntu-latest
     steps:
+      # the brand check looks for custom_components/<domain>/brand/icon.png in the workspace
+      - uses: actions/checkout@v4
       - uses: hacs/action@main
         with:
           category: integration
-          # brands: the integration is not in home-assistant/brands (yet).
-          # description, topics: remove from this list once the repository has a description and topics.
-          ignore: brands description topics
 
   tests:
     runs-on: ubuntu-latest
