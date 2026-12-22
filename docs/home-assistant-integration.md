@@ -1,4 +1,4 @@
-# Home Assistant integration (HACS)
+# Home Assistant integration (Marketplace / HACS)
 
 `custom_components/nimbus_flex` is a Home Assistant integration that turns the MQTT
 messages of ebusd and of the BridgeNet decoder (`decoder/bn.py`) into ready-made
@@ -24,10 +24,11 @@ The decoder stays a separate service on purpose: it needs the raw log file
 (`--lograwdata`), which is on the ebusd host and is not reachable from a Home
 Assistant OS installation.
 
-## Install with HACS
+## Install
 
-1. HACS → three dots → **Custom repositories** → add
-   `https://github.com/gatisvil/nimbus-flex-ebusd`, type **Integration**.
+1. Home Assistant 2026.11 or later: Settings → **Marketplace** → *Add from link* →
+   `https://github.com/gatisvil/nimbus-flex-ebusd`. Older versions: HACS → three
+   dots → **Custom repositories** → the same URL, type **Integration**.
 2. Install **Ariston Nimbus Flex (ebusd)** and restart Home Assistant.
 3. Settings → Devices & services → **Add integration** → *Ariston Nimbus Flex (ebusd)*.
 4. Enter the ebusd topic prefix (`ebusd`), the decoder prefix (`nimbus_bn`), the
@@ -218,7 +219,10 @@ MQTT discovery. Once the integration works you can:
   that ebusd created. The integration covers ebusd's own signal and uptime as well.
 
 Dashboards and automations that use the old MQTT entity IDs have to be pointed at the
-new entities first. With writes enabled, the template helpers that wrote through
+new entities first. Long-term statistics (and the Energy dashboard) are kept per
+entity ID, so for entities whose history you want to keep, such as the electric energy
+counters or the outdoor temperature, you can instead rename the new entity to the old
+entity ID once the old entity is gone; the statistics then continue in the same series. With writes enabled, the template helpers that wrote through
 `nimbus_ebus_write` or `mqtt.publish` can be retired the same way.
 
 ## Development
