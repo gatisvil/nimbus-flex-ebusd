@@ -17,24 +17,24 @@ Builds on the public BridgeNet work listed under [Sources and credits](#sources-
 | `docs/protocol-notes.md` | Decoded protocol details: `2000` bitmask, `2050` look-ahead, `2051` schedules, `2070` clock, `2071` holiday, official `c94b` / `ccf7` / `ca46` / `c54b` enums, known and unknown IDs |
 | `docs/error-codes.md` | Indoor and outdoor error codes and the 931 inverter sub-codes (from the R32 installation manual) |
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
-| `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them to Home Assistant over MQTT discovery. It never sends anything on the bus. |
-| `custom_components/nimbus_flex/` | Home Assistant integration (HACS custom repository): ready-made sensors from the ebusd and decoder MQTT topics; optional controls for the tested writes, see `docs/home-assistant-integration.md` |
-| `homeassistant/` | Older Lovelace schedule card (the integration now bundles its own), scripts and automations (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge) |
+| `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them under `nimbus_bn/...` on MQTT (with Home Assistant MQTT discovery unless `BN_HA_DISCOVERY=0`). It never sends anything on the bus. |
+| `custom_components/nimbus_flex/` | Home Assistant integration (Marketplace / HACS): about 250 ready-made entities from the ebusd and decoder MQTT topics, optional controls for the tested writes, weekly schedule sync with a bundled schedule card, Sensys clock sync, English and Latvian names. See `docs/home-assistant-integration.md` |
+| `homeassistant/` | Legacy, kept for reference: the YAML scripts, automations and schedule card used before the integration (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge). The integration replaces all of them. |
 | `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card) |
 
 ## Hardware
 
 - eBUS Shield C6 on the Nimbus **EBUS2 B/T** terminals, in parallel with Sensys and the Wi-Fi gateway. No other wiring changed.
 - ebusd in Docker on a small VM, with `--lograwdata` writing the raw log to a file (the decoder reads this file).
-- Mosquitto + Home Assistant MQTT integration with discovery.
+- Mosquitto + the Home Assistant MQTT integration. With the `nimbus_flex` integration, MQTT discovery from ebusd and the decoder is not needed.
 
 ## How it fits together
 
 ```
 Nimbus bus ──> ebusd ──> MQTT (ebusd/...)          standard ebusd messages (ariston.csv + ebusd/*.csv)
                   └──> raw log ──> bn.py ──> MQTT (nimbus_bn/...)   broadcasts, schedules, clock, status
-Home Assistant <── MQTT discovery
-Home Assistant ──> MQTT ebusd/<circuit>/<msg>/set ──> ebusd ──> bus     (writes, only via scripts)
+Home Assistant (nimbus_flex) <── MQTT ebusd/... + nimbus_bn/...       entities
+Home Assistant (nimbus_flex) ──> MQTT ebusd/<circuit>/<msg>/set ──> ebusd ──> bus   (writes, only if enabled)
 ```
 
 ## What works locally (tested on site)
@@ -46,19 +46,20 @@ Each write below was tested with the Sensys checked on site, and every value was
 | DHW comfort / reduced temperature, comfort mode, boost | ebusd write messages |
 | Zone 1 mode and temperature | ebusd write messages |
 | Holiday on / off | `2071` (`ebusd/energymgr/holiday_set/set`) |
+| Quiet mode on / off and its time window | ebusd write messages |
+| Gateway Wi-Fi on / off | `0921` via `2020` to the gateway (left off on purpose on this unit) |
 | Thermal cleanse start time | `7e2b` via `2020` |
-| DHW and buffer weekly schedules | `2051` from a Home Assistant `schedule` helper (compare + send scripts) |
-| Sensys clock (daily sync) | `2070` (`ebusd/energymgr/clock_set/set`); needs Sensys 19.0.3 Internet time **off**, see `docs/protocol-notes.md` |
+| DHW and buffer weekly schedules | `2051` from a Home Assistant `schedule` helper (`nimbus_flex.sync_schedule` action and the bundled card) |
+| Sensys clock | `2070` (`ebusd/energymgr/clock_set/set`); worked with Sensys 19.0.3 Internet time **off** (11.12.2026). Since mid-December this unit's Sensys takes the time and reverts within a second, cause still open; see `docs/protocol-notes.md` |
 | System pressure, error history, energy counters | ebusd reads |
 | Heat pump status (`c94b`), Sensys clock offset, current schedule level | `bn.py` (passive) |
 
 ## Home Assistant notes
 
-- The integration (read-only unless writes are enabled in its options) can be installed from HACS as a custom repository (`https://github.com/gatisvil/nimbus-flex-ebusd`, type *Integration*). Setup and entity list: `docs/home-assistant-integration.md`.
-
-- `mqtt.publish` is admin-only in Home Assistant. For non-admin users, controls fire an event (`nimbus_ebus_write`), and one automation publishes it after checking a topic whitelist (`homeassistant/automations/nimbus_automations.yaml`).
-- `schedule.get_schedule` returns `23:59:59.999999` for an end of 24:00; the compare script handles that.
-- All texts are in English. To show Home Assistant entities in your own language, use the optional overlay files described in `decoder/README.md` (`labels_local.json`) and `tools/README.md` (`--labels`); they are not part of the repository.
+- **Install:** on Home Assistant 2026.11 or later, Settings → Marketplace → *Add from link* → `https://github.com/gatisvil/nimbus-flex-ebusd`. On older versions, HACS → *Custom repositories* → the same URL, type *Integration*. Setup, entity list and migration from MQTT discovery entities: `docs/home-assistant-integration.md`.
+- The integration only reads until **Enable writes** is turned on in its options. Writes are rate-limited, stay within the limits the unit reports and are checked against the energy manager's confirmation.
+- Entity names follow the Home Assistant language (English or Latvian). The decoder's MQTT texts are English; `decoder/README.md` describes an optional `labels_local.json` overlay for your own language.
+- Moving from MQTT discovery entities: give the new entity the old entity ID (entity settings → *Entity ID*) where long-term history matters, such as the energy counters in the Energy dashboard. The recorder statistics stay under the entity ID, so the series continues.
 
 ## Open questions
 
@@ -67,7 +68,8 @@ See issue [#57](https://github.com/wrongisthenewright/ebusd-configuration-aristo
 - `2050` slot codes `10` / `11`;
 - the meaning of `4bfd`;
 - `c5f8` / `c6f8` / `c3f8`, `d3f9`, `cc9a`;
-- the `2070` flag byte in summer time (does Sensys switch DST by itself with Internet time off?).
+- the `2070` flag byte in summer time (does Sensys switch DST by itself with Internet time off?);
+- why Sensys has reverted `2070` clock writes since mid-December 2026, even with Internet time off.
 
 Contributions and bus dumps from other Nimbus units are welcome.
 

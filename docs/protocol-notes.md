@@ -125,9 +125,12 @@ and 0.1 s later Sensys started broadcasting the same time (offset went from +127
 - A frame with the same minute as Sensys shows is ignored. The nightly sync at 03:00:00 never had an effect, because Sensys, running a few seconds fast, already showed 03:00 (12.12., 13.12., 17.12., 18.12.).
 - A frame with a different minute is echoed by Sensys and dropped about 0.7 s later, as with Internet time on (15.12. 03:00, 18.12. 15:26, 20.12. 09:35 with weekday `00`). A frame with weekday `07` for Sunday (20.12. 09:32) was not even echoed.
 
-The Ariston service visit on 14.12. is the first suspect. With the time not taken, Sensys drifts about +11 s/day.
+- Switching 19.0.3 on and off again (20.12., bus showed `1421` = 00 → 01 → 00) did not help. In the retest at 16:45:00 Sensys echoed the frame at .300 s and was back on its own time at .788 s; the only frames in between were a `31 → 18` query and `7f 2010`, so no other master sends `2070`: Sensys itself reverts.
+- 21.12.: the integration's clock button sent the time at 21:51:00, 21:53:00 and 21:55:00 (offset +71 s). Each time the decoder offset went to 0 for about a second and then back.
 
-ebusd definition: `clock_set` in [`ebusd/nimbus_local.csv`](../ebusd/nimbus_local.csv) (`minute;hour;day;month;weekday;yy;flag`, weekday Mon = 1 … Sat = 6, Sun = 0 as Sensys broadcasts it). Send it exactly at `hh:mm:00`: there is no seconds field and Sensys starts the minute at :00 when it receives the frame. At :00 the bus is often busy and the first try can fail with `arbitration lost`; retrying within a second or two is fine. A daily Home Assistant automation that does this is in [`homeassistant/automations/nimbus_automations.yaml`](../homeassistant/automations/nimbus_automations.yaml) (`nimbus_sensys_clock_sync`).
+The Ariston service visit on 14.12. is the first suspect. With the time not taken, Sensys drifts about +11 s/day, so for now the clock is corrected by hand in the Sensys menu.
+
+ebusd definition: `clock_set` in [`ebusd/nimbus_local.csv`](../ebusd/nimbus_local.csv) (`minute;hour;day;month;weekday;yy;flag`, weekday Mon = 1 … Sat = 6, Sun = 0 as Sensys broadcasts it). Send it exactly at `hh:mm:00`: there is no seconds field and Sensys starts the minute at :00 when it receives the frame. At :00 the bus is often busy and the first try can fail with `arbitration lost`; retrying within a second or two is fine. The `nimbus_flex` integration does this (button and optional nightly sync, see [`home-assistant-integration.md`](home-assistant-integration.md#sensys-clock)); the older automation `nimbus_sensys_clock_sync` is in [`homeassistant/automations/nimbus_automations.yaml`](../homeassistant/automations/nimbus_automations.yaml).
 
 Background: with Internet time on, the clock was corrected only rarely even while the gateway was online (once in the first 10 days), and not at all after the gateway lost internet access, so it drifted about +11 s/day.
 
