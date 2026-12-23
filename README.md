@@ -14,13 +14,15 @@ Builds on the public BridgeNet work listed under [Sources and credits](#sources-
 | Folder | Content |
 |---|---|
 | `docs/registers.md`, `registers/registers.csv` | Register reference: every ID seen on this bus (778), each marked confirmed / hypothesis / unknown / unsupported with the evidence, Sensys menu, scale, value lists, writability and cross-references to other projects |
-| `docs/protocol-notes.md` | Decoded protocol details: `2000` bitmask, `2050` look-ahead, `2051` schedules, `2070` clock, `2071` holiday, official `c94b` / `ccf7` / `ca46` / `c54b` enums, known and unknown IDs |
+| `docs/protocol-notes.md` | Decoded protocol details: `2000` bitmask, `2050` look-ahead, `2051` schedules, `2070` clock, `2071` holiday, how an ID is built, official `c94b` / `ccf7` / `ca46` / `c54b` enums, backup heater stages and energy, known and unknown IDs |
 | `docs/error-codes.md` | Indoor and outdoor error codes and the 931 inverter sub-codes (from the R32 installation manual) |
+| `docs/backup-heater-analysis.md` | When and why the backup heater switches on (Sensys 1.3.x), from the raw log |
+| `docs/home-assistant-integration.md` | Setup, entities, controls and migration for the integration |
 | `ebusd/` | Extra ebusd message definitions on top of `ariston.csv` (read + a few writes) |
 | `decoder/` | `bn.py`, a passive BridgeNet decoder. It follows the ebusd raw log, decodes broadcast frames and schedules, and publishes them under `nimbus_bn/...` on MQTT (with Home Assistant MQTT discovery unless `BN_HA_DISCOVERY=0`). It never sends anything on the bus. |
 | `custom_components/nimbus_flex/` | Home Assistant integration (Marketplace / HACS): about 250 ready-made entities from the ebusd and decoder MQTT topics, optional controls for the tested writes, weekly schedule sync with a bundled schedule card, Sensys clock sync, English and Latvian names. See `docs/home-assistant-integration.md` |
 | `homeassistant/` | Legacy, kept for reference: the YAML scripts, automations and schedule card used before the integration (schedule compare/send, holiday, thermal cleanse, Sensys clock sync, non-admin write bridge). The integration replaces all of them. |
-| `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card) |
+| `tools/` | Daily raw-log archive script; `registers_to_mqtt.py` (register reference → MQTT for a searchable Home Assistant card); `heater_analysis.py` (backup heater analysis); generators for the integration's texts |
 
 ## Hardware
 
@@ -66,7 +68,6 @@ Each write below was tested with the Sensys checked on site, and every value was
 See issue [#57](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/issues/57) and the end of `docs/protocol-notes.md`:
 - `2050` record numbers;
 - `2050` slot codes `10` / `11`;
-- the meaning of `4bfd`;
 - `c5f8` / `c6f8` / `c3f8`, `d3f9`, `cc9a`;
 - the `2070` flag byte in summer time (does Sensys switch DST by itself with Internet time off?);
 - why Sensys has reverted `2070` clock writes since mid-December 2026, even with Internet time off.

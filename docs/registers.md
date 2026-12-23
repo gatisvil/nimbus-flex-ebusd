@@ -1,6 +1,6 @@
 # Register reference – Ariston Nimbus Flex 80 S NET R32
 
-Every register ID seen on this installation's eBUS (BridgeNet) between 2026-11-15 and 2026-12-09, with what is known about it and how sure we are.
+Every register ID seen on this installation's eBUS (BridgeNet), with what is known about it and how sure we are. The list and the bus statistics cover 2026-11-15 to 2026-12-09; the meanings and evidence are updated to 2026-12-23.
 The full data, including bus statistics and cross-references, is in [`registers/registers.csv`](../registers/registers.csv); this page is a readable view of it.
 
 Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Light Gateway. Other Nimbus models share most IDs but not all values or ranges.
@@ -18,15 +18,15 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | Status | Count |
 |---|---|
-| confirmed | 232 |
-| hypothesis | 188 |
-| unknown | 351 |
+| confirmed | 244 |
+| hypothesis | 178 |
+| unknown | 349 |
 | unsupported | 7 |
 | **total** | **778** |
 
 **Columns in the CSV**
 
-- `width`: value size from the first byte of the ID: `00`–`3f` and `c0`–`df` → 1 byte, `40`–`7f` → 2 bytes little-endian. Empty = rule does not apply (`80`–`bf`, `e0`–`ff`).
+- `width`: value size from the first byte of the ID: `00`–`3f` and `c0`–`df` → 1 byte, `40`–`7f` → 2 bytes little-endian. Empty = rule does not apply (`80`–`bf`, `e0`–`ff`; no such ID has answered here). Why this works: [How an ID is built](protocol-notes.md#how-an-id-is-built).
 - `label_source`: `ours` = written from our own observation, Sensys photos or decoding; `manual` = menu name from the installer manual; `upstream` = only another project's identifier is known.
 - `divider`: raw value / divider = shown value (10 for most temperatures).
 - `contexts`: how the ID appeared. `2000` multi-read answered, `2000-nomask` answered with mask 00, `2000-noreply` request without reply, `2001` single read (value, min, max), `bc10`/`bc0f`/`bc0e`/`bc20` broadcasts with PBSB 2010/200f/200e/2020, `fe2000`/`fe2001` broadcast reads.
@@ -48,7 +48,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | Frame | Meaning | Status |
 |---|---|---|
 | `fe 2004` | Error broadcast. `ff 00 [02 active / 00 resolved] [code] [device]`; 2-byte codes LE (e.g. `0808` = 931, `0807` = 910, `07eb` = 9E4, `0801` = 926, `081c` = 2P3), some 1-byte codes (`a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938). Active errors repeat about every 10 s, the "resolved" frame for about 7 min. See [error-codes.md](error-codes.md). | confirmed |
-| `fe 2070` | Clock. `07 [min] [hour] [day] [month] [weekday, Mon=1] [yy] [flag]`, no seconds. Sensys adopts it from the gateway (`7f`) and, when Internet time (19.0.3, gateway `1421`) is off, also from ebusd (`31`); see [protocol-notes](protocol-notes.md#2070--date-and-time-sensys). Last byte: `01` here in winter, `11` seen elsewhere in October → bit 4 is probably DST. | confirmed (flag byte: hypothesis) |
+| `fe 2070` | Clock. `07 [min] [hour] [day] [month] [weekday, Mon=1 … Sat=6, Sun=0] [yy] [flag]`, no seconds. Sensys adopts it from the gateway (`7f`). From ebusd (`31`) it was accepted on 11.12.2026 with Internet time (19.0.3, gateway `1421`) off, but since about 15.12 Sensys drops it again within a second, cause unknown; see [protocol-notes](protocol-notes.md#2070--date-and-time-sensys). Last byte: `01` here in winter, `11` seen elsewhere in October → bit 4 is probably DST. | confirmed (flag byte: hypothesis) |
 | `2002` | Error history and software version (`03 04 nn` = history entries, `03 00 00 00` = version). | partly decoded |
 | `2050` / `2051` | Time programs heating / DHW. | partly decoded |
 
@@ -128,7 +128,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 ## Energy manager / indoor unit (slave 18)
 
-619 IDs: 176 confirmed, 150 hypothesis, 286 unknown, 7 unsupported.
+619 IDs: 185 confirmed, 143 hypothesis, 284 unknown, 7 unsupported.
 
 ### Confirmed
 
@@ -139,8 +139,8 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `0601` | Diverter valve CH/DHW | 1.18.3 |  | 0=dhw;1=heat |  |
 | `0701` | Diverter valve 2 CH/cooling | 1.18.4 |  | 0=heat;1=cool |  |
 | `1403` | CH backup resistance 1 | 1.18.5 |  | 0=off;1=on |  |
-| `1503` | unknown switch 1503 | 1.18.6+ |  |  |  |
-| `1603` | unknown switch 1603 | 1.18.6+ |  |  |  |
+| `1503` | CH backup resistance 2 | 1.18.6 |  | 0=off;1=on | read-only |
+| `1603` | CH backup resistance 3 | 1.18.7 |  | 0=off;1=on | read-only |
 | `1803` | energymgr aux1 out | 1.18.6+ |  |  |  |
 | `1a03` | aux output 2 status | 1.18.6+ |  |  |  |
 | `6310` | CH flow temperature | 1.16.3 |  |  | read-only |
@@ -148,6 +148,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `1d11` | HV input 1 status | 1.17.4 |  |  |  |
 | `1e11` | AUX input 1 | 1.17.2 |  |  |  |
 | `1f11` | AUX input 2 | 1.17.3 |  |  |  |
+| `6f17` | Outdoor temperature, second copy |  | °C ÷10 | Same value as 7647; possibly a filtered version. | read-only |
 | `7017` | DHW storage temperature | 1.16.5 | °C ÷10 |  | read-only |
 | `011f` | Room thermostat 1 | 1.17.0 |  |  |  |
 | `021f` | Room thermostat 2 | 1.17.1 |  |  |  |
@@ -174,8 +175,8 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `d727` | CH pump overrun | 1.6.0–1.6.4 |  |  | installer - do not change |
 | `c028` | DHW comfort function | 1.9.2 |  | 0=off;1=by program;2=always | user |
 | `c328` | CH pressure detection device | 1.1.7 |  | 0=temp_probe;1=pressure_switch;2=pressure_sensor | installer - do not change |
-| `c728` | ECO / COMFORT | 1.3.0–1.3.5 |  | 0=eco;1=eco_plus;2=average;3=comfort;4=comfort_plus | installer - do not change |
-| `dd28` | CH active resistance stages | 1.3.0–1.3.5 |  |  | installer - do not change |
+| `c728` | ECO / COMFORT | 1.3.2 |  | How soon the backup heater joins in: 0 = longest delay, 4 = shortest, 5 = use 1.3.3–1.3.5. Factory default 2, … | installer - do not change |
+| `dd28` | CH active resistance stages | 1.3.1 |  | Number of backup heater stages allowed for space heating. 2 here. | installer - do not change |
 | `de28` | Floor drying cycle | 1.12.5–1.12.7 |  |  | installer - do not change |
 | `c02a` | md | 1.5.0 / 1.5.1 / 1.5.9 |  |  | installer - do not change |
 | `c32a` | Pump speed control | 1.6.0–1.6.4 |  | 0=low_speed;1=high_speed;2=modulating | installer - do not change |
@@ -207,6 +208,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6047` | CH flow set T | 1.16.2 | °C ÷10 |  | read-only |
 | `6147` | DHW current target temperature | — | °C ÷10 |  | read-only |
 | `7547` | System water pressure | 1.16.7 | bar ÷10 | Value x0.1 bar. | read-only |
+| `7647` | Outdoor temperature (energy manager) |  | °C ÷10 |  | read-only |
 | `7747` | DHW storage temperature | 1.16.5 | °C ÷10 |  | read-only |
 | `c94b` | Energy Manager status (Sensys 1.16.0) | 1.16.0 |  | 0=Standby;1=Antifreeze;2=Heating cycle;3=Heating temperature reached;4=DHW cycle;5=Thermal cleanse;6=Air purg… | read-only |
 | `6071` | Zone 1 maximum flow temperature | 4.2.5 | °C ÷10 |  | installer - do not change |
@@ -261,18 +263,18 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `0783` | Zone 3 automatic winter mode on/off | 6.1.0 |  | 0=off;1=on | user |
 | `0883` | Zone 3 quick night setback | 6.2.8 |  | 0=off;1=on | user |
 | `1188` | Tank solar integration | 1.20.2 / 1.20.3 |  |  | installer - do not change |
-| `1488` | CH aux heat source activation logic | 1.3.0–1.3.5 |  |  | installer - do not change |
+| `1488` | CH aux heat source activation logic | 1.3.0 |  | When the backup heater may help with space heating. DHW has its own setting (1.4.0). 1 here since 18.12.2026, … | installer - do not change |
 | `1588` | DHW aux heat source activation logic | 1.4.0–1.4.6 |  |  | installer - do not change |
 | `1688` | System flow T selection | 1.1.8 |  |  | installer - do not change |
 | `678c` | DHW high priority temp threshold | 1.4.0–1.4.6 |  |  | installer - do not change |
-| `6f8c` | Release integral threshold | 1.3.0–1.3.5 |  |  | installer - do not change |
-| `708c` | Reset integral threshold | 1.3.0–1.3.5 |  |  | installer - do not change |
+| `6f8c` | Release integral threshold | 1.3.4 | °C·min | Release integral: heater on threshold. Used only with 1.3.2 = 5. 200 here (raw value, no divider). | installer - do not change |
+| `708c` | Reset integral threshold | 1.3.5 | °C·min | Reset integral: heater off threshold. Used only with 1.3.2 = 5. 30 here (raw value, no divider). | installer - do not change |
 | `ce8d` | ODU type | 1.0.1 |  |  | installer - do not change |
 | `cf8d` | DHW active resistance stages | 1.4.0–1.4.6 |  |  | installer - do not change |
 | `d08d` | DHW operation mode | 1.9.3 |  |  | installer |
 | `d18d` | IDU type | 1.0.0 |  |  | installer - do not change |
 | `d58d` | Tank management | 1.0.2 |  |  | installer - do not change |
-| `da8d` | Delay timer | 1.3.0–1.3.5 |  |  | installer - do not change |
+| `da8d` | Delay timer | 1.3.3 | min | Delay before the backup heater may join in. Used only with 1.3.2 = 5. 120 here. | installer - do not change |
 | `dd8d` | AUX input 2 function (Sensys 1.1.4) | 1.1.3 / 1.1.4 |  | 0=None;1=Humidistat;2=Heat/cool by external control;3=Room thermostat HC3;4=Safety thermostat;5=Photovoltaic… | installer - do not change |
 | `008f` | OpenTherm gateway activation | 1.20.2 / 1.20.3 |  |  | installer - do not change |
 | `638f` | HP disabling out temp DHW | 1.5.2–1.5.4 |  |  | installer - do not change |
@@ -291,8 +293,10 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6197` | Zone 1 current flow temperature target | 4.3.8 | °C ÷10 |  | read-only |
 | `6297` | Zone 2 current flow temperature target | 5.3.8 | °C ÷10 |  | read-only |
 | `6397` | Zone 3 current flow temperature target | 6.3.8 | °C ÷10 |  | read-only |
+| `d99c` | Buffer setpoint level |  |  | 1 = reduced, 2 = comfort. 1 byte. Changes within ~1 min of each edge of the buffer time program. | read-only |
 | `759e` | Buffer high sensor | 20.1.2 / 20.1.0 | °C ÷10 |  | read-only |
 | `769e` | Buffer low sensor | 20.1.2 / 20.1.0 | °C ÷10 |  | read-only |
+| `649f` | Buffer setpoint in effect |  | °C ÷10 | Setpoint the energy manager currently applies to the buffer: comfort or reduced, following the buffer time pro… | read-only |
 | `40d1` | HP running hours | 13.7.0 | h |  | read-only |
 | `51d1` | Resistor 1/2/3 running hours | 1.14.3–1.14.5 | h |  | read-only |
 | `52d1` | Resistor 1/2/3 running hours | 1.14.3–1.14.5 | h |  | read-only |
@@ -306,9 +310,14 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `53d9` | Electricity used for heating, high word |  | kWh ÷360 | High 16 bits, see 52d9. | read-only |
 | `54d9` | Electricity used for DHW, low word |  | kWh ÷360 | Low 16 bits of a 32-bit counter (with 55d9). Same rules as 52d9. | read-only |
 | `55d9` | Electricity used for DHW, high word |  | kWh ÷360 | High 16 bits, see 54d9. | read-only |
+| `4ada` | Backup heater energy, space heating, low word |  | kWh ÷360 | Low 16 bits of a 32-bit counter (with 4bda), unsigned, for space heating. Read by Sensys every 2 h. Not includ… | read-only |
+| `4bda` | Backup heater energy, space heating, high word |  | kWh ÷360 | High 16 bits, see 4ada. | read-only |
+| `4cda` | Backup heater energy, DHW, low word |  | kWh ÷360 | Low 16 bits of a 32-bit counter (with 4dda), unsigned, for DHW, boost and thermal cleanse. Read by Sensys ever… | read-only |
+| `4dda` | Backup heater energy, DHW, high word |  | kWh ÷360 | High 16 bits, see 4cda. | read-only |
 | `ccf7` | Buffer status | 20.1.4 |  | 0=absent;1=disabled;2=off;3=charged;4=charge_request;5=antifreeze;6=antifreeze;7=high_probe_error;8=overtempe… | read-only |
 | `d4f7` | Hydraulic scheme diagnostic | 1.16.1 |  |  |  |
 | `d8f8` | Tank electric heater | 1.18.1 |  |  |  |
+| `4bfd` | Backup heater stages running (bit field) |  |  | Backup heater stages: 10 = off, 11 = stage 1 (2 kW), 15 = both stages (4 kW). Bit 0 = stage 1, bit 2 = stage 2… | read-only |
 | `4dfd` | Quiet mode / DHW boost flags | ? |  | 01=normal;02=quiet;05=boost pending;09=boost | unknown effect - do not write |
 
 ### Hypotheses
@@ -319,8 +328,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `c300` | pump current modulation | named in: claytonn73, koszoaron, wrongisthenewright | `00` |
 | `1903` | heatpump anode | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here | `00 01` |
 | `0007` | timer prog 1 day part 1 | named in: ysard | – |
-| `6213` | Unknown temperature probe 6213 (46.5 C at scan) | our register catalogue: candidate, not verified | `e301 df01 e901` |
-| `6f17` | external temp bcast alt | named in: claytonn73, koszoaron | `0900 eaff 0a00` |
+| `6213` | Second DHW tank sensor? (6213) | 30.11–15.12.2026: follows 7017 (DHW tank) about 3 °C below it and drops further when hot water is drawn (17–30 °C against 35–44 °C). Other units show 778–3487 here, so the meaning may differ by model | `e301 df01 e901` |
 | `0120` | heating enabled | confirmed on another Nimbus installation (koszoaron); not verified here \| value list from ysard (unchecked here) | `01` |
 | `0220` | dhw enabled | named in: claytonn73, hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard | `01` |
 | `0f20` | celectic status | named in: koszoaron, ysard | `00` |
@@ -340,7 +348,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `752e` | buffer comfort setpoint cooling | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here | `b400` |
 | `d140` | Configuration change counter | same value on this device over the whole capture; read first in most multi-reads (all upstream configs treat it as a co… | `ff` |
 | `d346` | – | our register catalogue: candidate, not verified | `00` |
-| `7647` | outdoor temp | confirmed on another Nimbus installation (koszoaron); not verified here | `0900 0d00 0a00` |
 | `404b` | – | our register catalogue: candidate, not verified | – |
 | `fd4c` | – | our register catalogue: candidate, not verified | – |
 | `6971` | heat slope 3 | named in: claytonn73, koszoaron | `0000` |
@@ -368,13 +375,13 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6275` | z5 comfort temp | named in: claytonn73, koszoaron | `be00` |
 | `6375` | z5 reduced temp | named in: claytonn73, koszoaron | `8200` |
 | `6475` | dump zones 9 | named in: koszoaron, ysard | `0000` |
-| `6a75` | cooling temps | named in: claytonn73, koszoaron, tweetgeek, wrongisthenewright | `9600` |
+| `6a75` | Zone 5 heating curve slope (zone not used here) | named from the ID structure (same parameter number as 6a71 / 6a72 in zones 1 / 2); not checked, upstream names differ \| constant in the 15.11–09.12.2026 capture | `9600` |
 | `7075` | broadcast 7075 | named in: claytonn73, koszoaron | `4600` |
-| `6176` | day temp settings | named in: claytonn73, koszoaron, tweetgeek, wrongisthenewright, ysard | `c800` |
+| `6176` | Zone 6 minimum flow temperature (zone not used here) | named from the ID structure (same parameter number as 6171 / 6172 in zones 1 / 2; matches z6_lwt_min in our edited ariston.csv); not checked, upstream names differ \| constant in the 15.11–09.12.2026 capture | `c800` |
 | `6276` | z6 comfort temp | named in: claytonn73, koszoaron | `be00` |
 | `6376` | z6 reduced temp | named in: claytonn73, koszoaron | `8200` |
 | `6576` | dump zones 11 | named in: koszoaron, ysard | `9001` |
-| `6a76` | dump zones 18 | named in: koszoaron, ysard | `9600` |
+| `6a76` | Zone 6 heating curve slope (zone not used here) | named from the ID structure (same parameter number as 6a71 / 6a72 in zones 1 / 2); not checked, upstream names differ \| constant in the 15.11–09.12.2026 capture | `9600` |
 | `7976` | broadcast 7976 | named in: claytonn73, koszoaron | `c800` |
 | `d079` | heating type | named in: claytonn73, koszoaron | `01 dc` |
 | `d179` | building isolation level | named in: claytonn73, koszoaron | `00` |
@@ -399,7 +406,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `c67d` | unknown c67d limits | named in: claytonn73, koszoaron | `02` |
 | `c27e` | thermoregulation 4 | named in: koszoaron, ysard | `0a` |
 | `c67e` | unknown c67e limits | named in: claytonn73, koszoaron | `02` |
-| `c97e` | z1 cool therm type selection | named in: koszoaron, wrongisthenewright | `00` |
+| `c97e` | Zone 6 setting (zone not used here) | named from the ID structure (same parameter number as c979 in zone 1, whose meaning is unknown); not checked, upstream names differ \| constant in the 15.11–09.12.2026 capture | `00` |
 | `0681` | z1 cool temp range | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified her… | `00` |
 | `0981` | slope adaptation | named in: claytonn73, koszoaron | `00` |
 | `0682` | z2 cool temp range | value list from wrongisthenewright (unchecked here) | `01` |
@@ -425,9 +432,8 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6d96` | zone setpoints2 | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6e96` | z6 room setpoint | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6497` | hot water target temp 2 | named in: koszoaron, ysard | `4402` |
-| `489d` | broadcast 489d | named in: claytonn73, koszoaron | `003f` |
-| `649f` | flow setpoint alt | named in: koszoaron, neske | `6801 7201 7c01` |
-| `c9c1` | humidity | named in: claytonn73, koszoaron, neske | `26 25 27` |
+| `489d` | broadcast 489d | constant in the 15.11–09.12.2026 capture \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `003f` |
+| `c9c1` | humidity | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified | `26 25 27` |
 | `cac1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `cbc1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `4bd1` | hours burner on CH | named in: claytonn73, koszoaron, wrongisthenewright, ysard | – |
@@ -439,10 +445,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `57d9` | energy | high word of a 32-bit value (our local ebusd file) \| decoded in our local ebusd file, not yet cross-checked | `0000` |
 | `5cd9` | value | decoded in our local ebusd file, not yet cross-checked | `0000` |
 | `5dd9` | value | high word of a 32-bit value (our local ebusd file) \| decoded in our local ebusd file, not yet cross-checked | `0000` |
-| `4ada` | value | our register catalogue: candidate, not verified | `42eb 9320 9e23` |
-| `4bda` | value | our register catalogue: candidate, not verified \| high word of a 32-bit value (our local ebusd file) | `1000 0f00` |
-| `4cda` | value | our register catalogue: candidate, not verified | `5241 9532 fa3e` |
-| `4dda` | value | our register catalogue: candidate, not verified \| high word of a 32-bit value (our local ebusd file) | `0900 9c00` |
 | `fde3` | – | our register catalogue: candidate, not verified | – |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `05` |
 | `00f3` | Manual mode 1 (activation + outputs) | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
@@ -459,12 +461,12 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `01f5` | Manual mode 2 | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
 | `02f5` | – | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
 | `03f5` | Manual mode 2 | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
+| `42f7` | Energy manager configuration revision (candidate) | 18.12.2026 06:14: N went 08 → 09 at the moment Sensys 1.3.0 was changed. 09.12: four quiet-window writes gave 04, 05, 06, 07; 11.12 18:05: buffer reduced setpoint → 08. 18.12 14:51–14:58: 20 steps during the write tests,… | `1803 1841 1839` |
 | `c3f8` | – | our register catalogue: candidate, not verified | `00` |
 | `c5f8` | – | our register catalogue: candidate, not verified | `00` |
 | `c6f8` | – | our register catalogue: candidate, not verified | `00` |
-| `4bfd` | Active heat sources (bit field?) | every period with value 11 matches heater-1 status and the heater-hours counter growing; 15 at every cleanse start \| ou… | `0a00 0b00 0f00` |
 | `4ffd` | broadcast 4ffd | our register catalogue: candidate, not verified | `0000` |
-| `74fd` | System flow temperature (74fd) | decoded in our local ebusd file, not yet cross-checked | `7501 7201 7401` |
+| `74fd` | System flow temperature (74fd) | 16.–17.12.2026: r = 0.98 against 7610 on a 1-minute grid. Not shown in a Sensys menu we know of, so not confirmed. | `7501 7201 7401` |
 
 ### Unknown and unsupported
 
@@ -714,7 +716,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6597` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 4402. | 580 (58.0) |
 | `6697` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 4402. | 580 (58.0) |
 | `cf9c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `d99c` | unknown | Broadcast (2010); frames sent by energy manager (13); 3 distinct raw values. | 2 |
 | `da9c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value a0. | 160 |
 | `46a0` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00d3. | -11520 (-1152.0) |
 | `fda5` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
@@ -749,7 +750,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `d3f2` | unknown | Broadcast (200f, 2010); asked for with broadcast reads; frames sent by energy manager (13); constant raw value 03. | 3 |
 | `daf2` | unknown | Broadcast (200f, 2010); asked for with broadcast reads; frames sent by energy manager (13); 2 distinct raw values. | 2 |
 | `dcf2` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `42f7` | unknown | Broadcast (2010); frames sent by energy manager (13); 50 distinct raw values. | 792 (79.2) |
 | `dff7` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `c0f8` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `c1f8` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
@@ -772,10 +772,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Menu | Unit / ÷ | Values / notes | Writable |
 |---|---|---|---|---|---|
-| `0921` | Wi-Fi on/off (Sensys 19.0.0) | 19.0.0 |  | 0=off;1=on | user (via Sensys) |
-| `1421` | Internet time on/off (Sensys 19.0.3); must be 0 for ebusd to set the clock | 19.0.3 |  | 0=off;1=on | user (via Sensys) |
-| `0488` | Internet weather on/off (Sensys 19.0.4) | 19.0.4 |  | 0=off;1=on | user (via Sensys) |
 | `7617` | Online outdoor temperature (Sensys 19.1.5) | 19.1.5 / 19.1.6 | °C ÷10 |  | read-only |
+| `0921` | Wi-Fi on/off (Sensys 19.0.0) | 19.0.0 |  | 0=off;1=on | user (via Sensys) |
+| `1421` | Internet time on/off (Sensys 19.0.3); with 1 Sensys ignores the clock from ebusd, 0 is needed but no longer enough (see protocol-notes) | 19.0.3 |  | 0=off;1=on | user (via Sensys) |
 | `6126` | DHW comfort setpoint | 1.9.0 | °C ÷10 |  | user |
 | `6226` | DHW reduced setpoint | 1.9.1 | °C ÷10 |  | user |
 | `c028` | DHW comfort function | 1.9.2 |  | 0=off;1=by program;2=always | user |
@@ -783,6 +782,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `cc4b` | Connectivity status (Sensys 19.1.0) | 19.1.0 |  | 0=Off;1=Initialization;2=Idle;3=Access point initializing;4=Access point mode on;5=Station mode connecting;6=… | read-only |
 | `6471` | Zone 1 heating curve offset | 4.2.3 | °C ÷10 |  | user |
 | `c679` | Zone 1 mode (as confirmed by the energy manager) | main screen / app |  | 2=heat;3=auto | user |
+| `0488` | Internet weather on/off (Sensys 19.0.4) | 19.0.4 |  | 0=off;1=on | user (via Sensys) |
 | `c19a` | Online weather data (Sensys 19.1.6) | 19.1.5 / 19.1.6 |  |  | read-only |
 | `c89c` | Software upgrade status (Sensys 19.1.4) | 19.1.2 / 19.1.4 |  | 0=Initialization;1=Waiting for Update;2=Updating Micro 1;3=Updating Micro 2 | read-only |
 | `c3f0` | Wi-Fi signal level (Sensys 19.1.1) | 19.1.1 | % |  | read-only |
@@ -852,7 +852,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `489d` | broadcast 489d | named in: claytonn73, koszoaron | `2601 2501 2701` |
+| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `2601 2501 2701` |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `02` |
 
 ## Unknown slave fc (asked for by Sensys, never answers)

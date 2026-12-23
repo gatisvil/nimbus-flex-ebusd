@@ -1,6 +1,6 @@
 # BridgeNet protocol notes – Ariston Nimbus Flex 80 S NET R32
 
-These are notes from about three weeks of passive logging (from 15.11.2026) on one installation. The unit has:
+These are notes from passive logging since 15.11.2026 (updated 23.12.2026) on one installation. The unit has:
 - Sensys HD built in, Ariston Wi-Fi gateway (FW 104.115.28B);
 - 561 l buffer, separate 200 l DHW tank, underfloor heating through Wavin Sentio (TA input);
 - zone 1 only.
@@ -20,6 +20,49 @@ Values marked *observed* come from this unit only. Other firmware can differ; se
 | 00 | Bus scan (`203a`/`203b`), not a device |
 
 Do not use 7f or 10 as the ebusd master address.
+
+## How an ID is built
+
+The two bytes of an ID are not arbitrary. The scheme comes from an Italian thesis quoted in [discussion #60](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/discussions/60); we checked it against the 778 IDs in [`registers.csv`](../registers/registers.csv). For an ID `abcd`:
+
+- first byte `ab` = data type **T** (top 3 bits) + parameter number **O** (low 5 bits);
+- second byte `cd` = group **D** (high nibble) / **G** (low nibble).
+
+| T | First byte | Width | Holds | IDs here |
+|---|---|---|---|---|
+| 0 | `00`–`1f` | 1 byte | flags, on/off states | 145 |
+| 1 | `20`–`3f` | 1 byte (assumed) | almost unused | 2 |
+| 2 | `40`–`5f` | 2 bytes, unsigned | counters: hours, kWh | 58 |
+| 3 | `60`–`7f` | 2 bytes, signed | analog values: °C, bar, rpm, kW | 255 |
+| 4, 5, 7 | `80`–`bf`, `e0`–`ff` | – | never answered here | 48 |
+| 6 | `c0`–`df` | 1 byte | enums and settings | 270 |
+
+So the type and width of an unknown ID are known before its meaning. For example, `489d` is T2, an unsigned value, and is probably not a temperature. There are exceptions in use: the `[minute][hour]` times `692b`, `6a2b` and `7e2b` are T3.
+
+Known groups (D/G as the second byte):
+
+| Second byte | Group |
+|---|---|
+| `71`–`76` | zone 1–6 values |
+| `79`–`7e` | zone 1–6 settings |
+| `10` | heat pump temperatures |
+| `4f` | heat pump unit sensors |
+| `26` | DHW temperatures and thresholds |
+| `9e` | buffer temperatures |
+| `d1` | hour counters |
+| `d9`, `da` | energy counters |
+
+The same parameter has the same O in every zone: `6271` / `6272` / `6273` are the comfort temperatures of zones 1 / 2 / 3. This is how the labels of the unused zone 5 and 6 IDs (`6a75`, `6176`, `6a76`, `c97e`) were corrected.
+
+## Finding the ID behind a menu setting without sending anything
+
+Sensys re-reads the open menu page every ~7 s with `2001`, and the reply holds value, minimum and maximum. So the raw log is enough:
+
+1. Open the menu on Sensys and wait about 30 s.
+2. Change one value and note the time.
+3. Compare the last value of every ID before that moment with the first value after it, and skip IDs that change all the time.
+
+Example, 18.12.2026 06:14, Sensys 1.3.0 changed from 0 to 1: only `1488` (0 → 1) and the revision counter `42f7` (N 08 → 09) fit, and the `2001` reads around it give the whole menu: `1488` = 1.3.0, `dd28` = 1.3.1, `c728` = 1.3.2, `da8d` = 1.3.3, `6f8c` = 1.3.4, `708c` = 1.3.5.
 
 ## Commands
 
@@ -136,7 +179,7 @@ Background: with Internet time on, the clock was corrected only rarely even whil
 
 **Setting the time by hand** (Sensys menu Date & Time): Sensys broadcasts the new time immediately, outside its 20 s cycle, then continues every 20 s. While the Date & Time screen is open, Sensys sends three broadcast reads `10 fe 2001 02 0520` (no answer; `0520` on the energy manager is 1.0.6 Thermoregulation, so the meaning here is unclear). The seconds restart at 0 when the minute is confirmed, so press OK exactly when the minute changes.
 
-Last byte: `01` here (winter), also from the gateway. koszoaron's capture (October, summer time) shows a constant `0x11`, so bit 4 is probably DST. To be confirmed at the end of March. The clock-sync automation currently always sends `01`.
+Last byte: `01` here (winter), also from the gateway. koszoaron's capture (October, summer time) shows a constant `0x11`, so bit 4 is probably DST. To be confirmed at the end of March. The integration's clock button and the older automation always send `01`.
 
 ## `2004` – error broadcast
 
@@ -169,6 +212,7 @@ Read with `2002 03 04 [slot] 00` (slots 0–9) from the heat pump `1e` or the en
 ```
 
 *Observed:* the 9E4 entries never carry a date, like slot 0 on the Compact M 70M. `2002 03 00 00 00` returns the board version instead. Polled by `ebusd/nimbus_local.csv` (`error_hist_*`).
+
 ## `2020` writes: broadcast (`fe`) or direct to the energy manager (`18`)
 
 Most setpoints are written as a broadcast `fe 2020 [ID] [value]`, like Sensys does, and the energy manager confirms with `13 fe 2010 [ID] [value]` (e.g. thermal cleanse start `7e2b`, DHW setpoints).
@@ -181,7 +225,7 @@ Some IDs are **ignored** when broadcast and must be sent **master-slave to the e
 | `31 18 2020 04 692b 0f 16` (22:15, to `18`) | ACK + empty reply; 4 s later `13 18 2010 04 692b 0f 16`; Sensys 1.12.3 and HA showed 22:15 |
 | `31 18 2020 04 692b 00 16` (22:00, to `18`) | same confirmation; restored, Sensys 22:00 |
 
-The Light Gateway also reads these IDs directly from `18` (`7f 18 2001 02 692b`). Rule of thumb: if a `fe 2020` write gets no `2010` confirmation, try `18 2020`. `6a2b` (quiet mode end, Sensys 1.12.4) behaves the same: tested the same evening, `31 18 2020 04 6a2b 0f 06` (06:15) was confirmed with `13 18 2010 04 6a2b 0f 06` and shown on Sensys, then restored to 06:00 the same way.
+The Light Gateway also reads these IDs directly from `18` (`7f 18 2001 02 692b`). Rule of thumb: if a `fe 2020` write gets no `2010` confirmation, try `18 2020`. `6a2b` (quiet mode end, Sensys 1.12.4) behaves the same: tested the same evening, `31 18 2020 04 6a2b 0f 06` (06:15) was confirmed with `13 18 2010 04 6a2b 0f 06` and shown on Sensys, then restored to 06:00 the same way. (The setting on this unit is 06:15 since 18.12.2026 at the latest.)
 
 A write can fail with `ERR: arbitration lost` when another master starts at the same moment; nothing reaches the device, so it is safe to resend once after a few seconds.
 
@@ -264,7 +308,14 @@ The energy manager broadcasts both, about every 15 min and at each change, toget
 
 ## `42f7` – energy manager configuration revision (candidate)
 
-Broadcast by the energy manager in `13fe2010 0a 6447 0000 00 42f7 [18][N] 00`. The first byte is always `0x18` (also `18` on the Compact M 70M). The second byte steps up by one on days when settings were written (18.–21.11, 27.11, 09.12, 11.12) and stays the same otherwise. It wrapped once, `0x41` → `0x03` on 02.12. Which writes count is not confirmed.
+Broadcast by the energy manager in `13fe2010 0a 6447 0000 00 42f7 [18][N] 00`. The first byte is always `0x18` (also `18` on the Compact M 70M). The second byte N grows with each write of an energy manager parameter and stays the same otherwise:
+
+- 09.12.: four quiet-window writes gave N = 04, 05, 06, 07; 11.12. 18:05: buffer reduced setpoint → 08.
+- 18.12. 06:14: Sensys 1.3.0 changed by hand → 09, as predicted.
+- 18.12. 14:51–14:58: 20 more steps while the integration's controls were tested (some writes count twice). No change since then (checked to 23.12.).
+- Schedule (`2051`), clock (`2070`) and gateway (`84`) writes do not count.
+
+It wrapped once, `0x41` → `0x03` on 02.12., for an unknown reason. Because of this counter, it is easy to see whether something writes to the energy manager more often than intended.
 
 ## `ca46` – heat pump mode (Sensys 13.9.0, TDM 1e)
 
@@ -276,18 +327,33 @@ Sub-code of error 931 "Inverter error". It keeps the last value after the error 
 
 Observed here: 931 with sub-code 17 on a cold morning; the unit went `soft_fail` → `timeguard` and restarted on its own after about 3 minutes.
 
-## `4bfd` (read together with `c94b`)
+## `4bfd` – backup heater stages, and `4ada` / `4cda` – backup heater energy
 
-2 bytes, unsigned little-endian. claytonn73 types it as minutes. It looks like a bit field of active heat sources: 11 matches the backup heater 1 status (`1403`) exactly, and the heater-hours counter grew while it was 11.
+`4bfd` is read together with `c94b`: 2 bytes, unsigned little-endian. On this unit it is a bit field of the backup heater stages:
 
-*Observed:*
-- 10 most of the time;
-- 11 a few hours a day, mostly during night heating;
-- 15 during every DHW boost, and once for 35 min of cold-night heating.
+| Value | Meaning | Power |
+|---|---|---|
+| 10 | heater off | 0 |
+| 11 | stage 1 on (bit 0, matches `1403`) | 2 kW |
+| 15 | stages 1 and 2 on (bits 0 and 2) | 4 kW |
 
-Other units: 0 on Elco Aerotop and Nimbus Pocket M, 2 on Nimbus Compact M70 (with buffer), 42 on Nimbus Plus 150 S.
+The constant 10 (bits 1 and 3) is not explained.
 
-On the Compact M 70M it is not a heater mask: it is 1 during DHW with both heaters off, and there `4bfd = 3 − high byte of 4dfd` (BernardoTorio, #57). That rule cannot hold here, because the `4dfd` high byte is always `00` on this unit. The heater link above is for the Flex only.
+**The energy manager counts the backup heater energy separately**, in two 32-bit counters, kWh = raw / 360, like `52d9` / `54d9`:
+
+| IDs (low, high word) | Counts | 23.12.2026 |
+|---|---|---|
+| `4ada`, `4bda` | backup heater during space heating | 2965.2 kWh |
+| `4cda`, `4dda` | backup heater during DHW, boost and thermal cleanse | 1684.9 kWh |
+
+How this was checked (raw log 15.11.–23.12.2026):
+- While `4bfd` = 11 the counters grow at 2.0 kW, while it is 15 at 4.0 kW, and at 10 they stand still. Example: 01.12., 13 375 s at 11 → 7.39 kWh; 21.11., 6 877 s at 15 → 7.60 kWh.
+- Both counters together are 4650 kWh. The heater hours in Sensys 1.14.3 / 1.14.4 (`51d1` = 1467 h, `52d1` = 857 h) times 2 kW give 4648 kWh.
+- The values look frozen for weeks in mild weather because the heater is simply not running. Sensys reads them every 2 h.
+
+The heat pump counters `52d9` / `54d9` do not include this energy, so the total electricity is the sum of all four.
+
+`4bfd` on other units: 0 on Elco Aerotop, Nimbus Pocket M and a unit without a buffer (claytonn73), 2 on Nimbus Compact M70 (with buffer), 42 on Nimbus Plus 150 S. On the Compact M 70M it is not a heater mask: it is 1 during DHW with both heaters off, and there `4bfd = 3 − high byte of 4dfd` (BernardoTorio, #57). That rule cannot hold here, because the `4dfd` high byte is always `00` on this unit.
 
 ## `4dfd` – quiet mode and DHW boost flags (read by Sensys from 18)
 
