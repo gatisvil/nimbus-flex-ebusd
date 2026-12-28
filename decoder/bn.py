@@ -26,12 +26,20 @@ def unesc(h):
         if b[i]==0xa9 and i+1<len(b): o.append(0xaa if b[i+1]==1 else 0xa9); i+=2
         else: o.append(b[i]); i+=1
     return bytes(o)
+def type_len(b0):
+    # Value width from the type bits of the ID's first byte (top 3 bits, 'T' in the DGTO split):
+    # 00-1f and c0-df = 1 byte, 40-7f = 2 bytes. Holds for every ID we have seen; also documented
+    # independently by github.com/lvitya586/NetBridge (2010/2020 record classes). Other ranges: unknown.
+    if b0<0x20 or 0xc0<=b0<0xe0: return 1
+    if 0x40<=b0<0x80: return 2
+    return None
 def split(d,st):
     def rec(i,acc):
         if i==len(d): return acc
         if i+2>len(d): return None
         idh=d[i:i+2].hex()
-        kl=LENS.get(idh) or CAT.get(idh,{}).get('len')   # catalog 'len' seeds IDs whose width the split cannot guess
+        # learned width (200e) or catalog 'len' first, then the type rule, else try 2 then 1
+        kl=LENS.get(idh) or CAT.get(idh,{}).get('len') or type_len(d[i])
         for L in ([kl] if kl else [2,1]):
             j=i+2+L+st
             if j<=len(d):
@@ -161,12 +169,17 @@ def em_read(ts,b):
                 QM['k']=k; QM['pub']=now
             return
         q+=w
+def discovery_reinit():
+    cfg={'name':T('bus_reinit','Bus re-initialisations'),'unique_id':'nimbus_bn_bus_reinit','object_id':'nimbus_bn_bus_reinit',
+         'state_topic':'nimbus_bn/bus_reinit','value_template':'{{ value_json.v }}','json_attributes_topic':'nimbus_bn/bus_reinit',
+         'availability_topic':'nimbus_bn/status','device':DEV,'icon':'mdi:lan-disconnect','state_class':'total_increasing'}
+    cl.publish('homeassistant/sensor/nimbus_bn_bus_reinit/config',json.dumps(cfg,ensure_ascii=False),retain=True)
 # BN_HA_DISCOVERY=0 skips the MQTT discovery configs (use it with the nimbus_flex Home Assistant integration,
 # which reads the nimbus_bn/... topics itself). Values are published either way.
 HA_DISCOVERY=os.environ.get('BN_HA_DISCOVERY','1')!='0'
 def on_connect(c,u,f,rc,p=None):
     c.publish('nimbus_bn/status','online',retain=True)
-    if HA_DISCOVERY: discovery(); discovery_extra(); discovery_clock(); discovery_hpstate(); discovery_casterr(); discovery_quiet()
+    if HA_DISCOVERY: discovery(); discovery_extra(); discovery_clock(); discovery_hpstate(); discovery_casterr(); discovery_quiet(); discovery_reinit()
 cl.on_connect=on_connect
 cl.connect(MQTT_HOST,int(os.environ.get('BN_MQTT_PORT','1883')),60); cl.loop_start()
 state={}; last_pub={}
@@ -253,6 +266,40 @@ def clock(ts_full,src,d):
             CLK['pub']=now
         CLK['off']=off
     CLK['prev']=st; CLK['prevts']=lt
+# --- Bus re-initialisation: a fast 203a sequence (up to 51 steps ~125 ms apart: 02 09 0a ... 50 fe) with
+# 2031/2034/2036 around it. Seen when a participant appears or changes role (Sensys restart, service, or an
+# unexpected read from ebusd's own address 31 = Sensys role Z5). Our EM also sends a single 00 fe 203a 1e
+# every ~10 s; that heartbeat is not counted. A run = 203a frames less than 2 s apart; it counts as a
+# re-initialisation once it reaches 10 frames.
+RI={'run_start':None,'run_last':None,'run_steps':0,'start':None,'end':None,'last':None,'lastwall':0,'steps':0,
+    'src':None,'final':False,'count':state.get('_bus_reinit',{}).get('n',0),'pub':0}
+def _secs(a,b):
+    import datetime as _d
+    f='%Y-%m-%d %H:%M:%S'
+    return (_d.datetime.strptime(b,f)-_d.datetime.strptime(a,f)).total_seconds()
+def pub_reinit():
+    pubx('bus_reinit',{'v':RI['count'],'active':RI['start'] is not None and RI['end'] is None,'start':RI['start'],'end':RI['end'],
+        'steps':RI['steps'],'complete':RI['final'],'src':RI['src'],'ts':RI['last'],
+        'nozime':T('bus_reinit_desc','Count of bus re-initialisations seen by the decoder (fast 203a sequence, up to 51 steps ending in fe). '
+                   'Each one makes the energy manager re-read all participants; the heat pump may pause for ~2 min.')})
+    RI['pub']=time.time()
+def reinit_close():
+    if RI['start'] is not None and RI['end'] is None:
+        RI['end']=RI['last']; pub_reinit()
+def reinit(ts,src,d):
+    if RI['run_last'] is None or _secs(RI['run_last'],ts)>2:
+        reinit_close()                                   # replay: a gap ends the previous event
+        RI.update({'run_start':ts,'run_steps':0})
+    RI['run_steps']+=1; RI['run_last']=ts
+    if RI['run_steps']==10:                             # a real sequence, not the 10 s heartbeat
+        RI.update({'start':RI['run_start'],'end':None,'src':src,'final':False}); RI['count']+=1
+        state['_bus_reinit']={'n':RI['count']}; pub_reinit()
+    if RI['start'] is not None and RI['end'] is None:
+        RI['steps']=RI['run_steps']; RI['last']=ts; RI['lastwall']=time.time()
+        if len(d)>=1 and d[0]==0xfe: RI['final']=True
+def reinit_idle():
+    # called from the main loop: close an event 15 s after its last 203a frame
+    if RI['start'] is not None and RI['end'] is None and time.time()-RI['lastwall']>15: reinit_close()
 rx_own=re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ >(31fe2051[0-9a-f]+)')
 def process(line):
     m=rx.search(line)
@@ -271,6 +318,7 @@ def process(line):
     if len(d)<n: return
     src='%02x'%b[0]; ts=m.group(1)
     if sb==0x04: casterr(ts,src,d); return
+    if sb==0x3a: reinit(ts,src,d); return
     if sb==0x0e and n in (5,8):
         L=(n-2)//3; LENS.setdefault(d[:2].hex(),L)
         mn=int.from_bytes(d[2+L:2+2*L],'little',signed=(L==2)); mx=int.from_bytes(d[2+2*L:2+3*L],'little',signed=(L==2))
@@ -297,6 +345,7 @@ def follow():
                 pos=f.tell(); process(line); continue
         except FileNotFoundError: pass
         except Exception as ex: print('err',ex,flush=True)
+        reinit_idle()
         if time.time()-lastsave>300:
             json.dump(state,open(STATEF+'.tmp','w')); os.replace(STATEF+'.tmp',STATEF)
             json.dump(LENS,open(BASE+'/lens.json.tmp','w')); os.replace(BASE+'/lens.json.tmp',BASE+'/lens.json')
