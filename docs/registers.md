@@ -1,6 +1,6 @@
 # Register reference – Ariston Nimbus Flex 80 S NET R32
 
-Every register ID seen on this installation's eBUS (BridgeNet), with what is known about it and how sure we are. The list and the bus statistics cover 2026-11-15 to 2026-12-09; the meanings and evidence are updated to 2026-12-23.
+Every register ID seen on this installation's eBUS (BridgeNet), with what is known about it and how sure we are. The list and the bus statistics cover 2026-11-15 to 2026-12-09; the meanings and evidence are updated to 2026-12-28.
 The full data, including bus statistics and cross-references, is in [`registers/registers.csv`](../registers/registers.csv); this page is a readable view of it.
 
 Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Light Gateway. Other Nimbus models share most IDs but not all values or ranges.
@@ -15,13 +15,15 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `hypothesis` | A name or meaning exists (from our own decoding not yet cross-checked, or from another project), but it has not been verified here. |
 | `unknown` | Seen on the bus, nothing known beyond the raw values. |
 | `unsupported` | Requested on the bus, but the device answers with mask `00` (not present on this configuration). |
+| `artefact` | Not a register on this bus: produced by our first decoder, which split some broadcast records with the wrong width, so the ID was read one or more bytes off. Kept in the CSV so that nobody adds them again; listed under [Decoder artefacts](#decoder-artefacts-not-registers). |
 
 | Status | Count |
 |---|---|
 | confirmed | 244 |
-| hypothesis | 178 |
-| unknown | 349 |
+| hypothesis | 176 |
+| unknown | 284 |
 | unsupported | 7 |
+| artefact | 67 |
 | **total** | **778** |
 
 **Columns in the CSV**
@@ -324,8 +326,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `0000` | remote command sw version | named in: koszoaron, tweetgeek, wrongisthenewright | `2d 04 c0` |
-| `c300` | pump current modulation | named in: claytonn73, koszoaron, wrongisthenewright | `00` |
 | `1903` | heatpump anode | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here | `00 01` |
 | `0007` | timer prog 1 day part 1 | named in: ysard | – |
 | `6213` | Second DHW tank sensor? (6213) | 30.11–15.12.2026: follows 7017 (DHW tank) about 3 °C below it and drops further when hot water is drawn (17–30 °C against 35–44 °C). Other units show 778–3487 here, so the meaning may differ by model \| 27.12.2026: fell from 47.7 to 40.9 and from 49.0 to 41.0 during two DHW boost runs while the tank (7747) rose to 66 °C, and took about 4 h to recover; fits a lower tank sensor that sees cold inlet water, not confirmed | `e301 df01 e901` |
@@ -472,59 +472,24 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Status | Bus behaviour | Typical value |
 |---|---|---|---|
-| `0200` | unknown | Broadcast (200f, 2010); frames sent by energy manager (13); 2 distinct raw values. | 0 |
-| `0300` | unknown | Broadcast (200f, 2010); frames sent by energy manager (13); 3 distinct raw values. | 0 |
-| `0500` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `0600` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `0800` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 28. | 40 |
-| `7300` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00d2. | -11776 (-1177.6) |
-| `9100` | unknown | Broadcast (200f); frames sent by energy manager (13); 5 distinct raw values. | 768 (76.8) |
-| `9400` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0070. | 28672 (2867.2) |
-| `aa00` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0086. | -31232 (-3123.2) |
-| `be00` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00c5. | -15104 (-1510.4) |
-| `c100` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `c500` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `c600` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `cb00` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `ce00` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `d900` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 79. | 121 |
-| `e600` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 002d. | 11520 (1152.0) |
-| `f800` | unknown | Broadcast (200f, 2020); frames sent by energy manager (13); 4 distinct raw values. | -15616 (-1561.6) |
-| `fd00` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 0050. | 20480 (2048.0) |
-| `0101` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `2c01` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `9101` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0002. | 512 (51.2) |
-| `9601` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `c001` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `9402` | unknown | Broadcast (2010); frames sent by energy manager (13); 2 distinct raw values. | 27648 (2764.8) |
-| `9403` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0090. | -28672 (-2867.2) |
 | `c003` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `c603` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `cc04` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `9405` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00d2. | -11776 (-1177.6) |
-| `d105` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `4218` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0500. | 5 (0.5) |
-| `f718` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0500. | 5 (0.5) |
-| `471e` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `031f` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `041f` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `051f` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `061f` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `7627` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `da27` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 03. | 3 |
 | `db27` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 03. | 3 |
 | `dc27` | unsupported | Requested, never answered; frames sent by Light Gateway (7f). | – |
 | `d02a` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 02. | 2 |
 | `d12a` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `472c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `412f` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `c02f` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `c12f` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `7132` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 0065. | 25856 (2585.6) |
-| `9e37` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0100. | 1 (0.1) |
 | `8943` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
-| `9744` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0200. | 2 (0.2) |
-| `7446` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00d0. | -12288 (-1228.8) |
 | `da46` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value a0. | 160 |
 | `dc46` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value a0. | 160 |
 | `de46` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value a0. | 160 |
@@ -532,7 +497,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `774a` | unknown | Requested, never answered; frames sent by Light Gateway (7f). | – |
 | `c74b` | unsupported | Requested, never answered; frames sent by Light Gateway (7f). | – |
 | `fd4d` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
-| `975e` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0100. | 1 (0.1) |
 | `6671` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value c201. | 450 (45.0) |
 | `6771` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value c800. | 200 (20.0) |
 | `6b71` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
@@ -584,7 +548,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `7675` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 1900. | 25 (2.5) |
 | `7975` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value c800. | 200 (20.0) |
 | `7a75` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 2c01. | 300 (30.0) |
-| `9e75` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 0100. | 1 (0.1) |
 | `6076` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 5802. | 600 (60.0) |
 | `6476` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `6676` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value bc02. | 700 (70.0) |
@@ -712,25 +675,15 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `dc95` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `dd95` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `de95` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `7396` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 006b. | 27392 (2739.2) |
 | `6597` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 4402. | 580 (58.0) |
 | `6697` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 4402. | 580 (58.0) |
 | `cf9c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `da9c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value a0. | 160 |
-| `46a0` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00d3. | -11520 (-1152.0) |
 | `fda5` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
 | `62aa` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 0064. | 25600 (2560.0) |
-| `69aa` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `96aa` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `6cbe` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `6dbe` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `6ebe` | unknown | Broadcast (200f, 2010); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `96be` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `ccc1` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `cdc1` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `cec1` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `65c8` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00f3. | -3328 (-332.8) |
-| `67c8` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00bd. | -17152 (-1715.2) |
 | `c9d1` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
 | `63d2` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 0064. | 25600 (2560.0) |
 | `73d2` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 0064. | 25600 (2560.0) |
@@ -738,13 +691,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `4fda` | unsupported | Requested, never answered; frames sent by Light Gateway (7f), Sensys (10). | – |
 | `50da` | unsupported | Frames sent by Light Gateway (7f), Sensys (10). | – |
 | `51da` | unsupported | Frames sent by Light Gateway (7f), Sensys (10). | – |
-| `71dc` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 0064. | 25600 (2560.0) |
 | `62e0` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 015e. | 24065 (2406.5) |
 | `4ce3` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
 | `62e6` | unknown | Broadcast (200e); frames sent by energy manager (13); constant raw value 0064. | 25600 (2560.0) |
-| `6ae6` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `6be6` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
-| `96e6` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 0000. | 0 (0.0) |
 | `d1f2` | unknown | Broadcast (200f, 2010); asked for with broadcast reads; frames sent by energy manager (13); constant raw value 0b. | 11 |
 | `d2f2` | unknown | Broadcast (200f, 2010); asked for with broadcast reads; frames sent by energy manager (13); constant raw value 08. | 8 |
 | `d3f2` | unknown | Broadcast (200f, 2010); asked for with broadcast reads; frames sent by energy manager (13); constant raw value 03. | 3 |
@@ -759,10 +708,8 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `c8f8` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `cdf8` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 64. | 100 |
 | `40fb` | unsupported | Frames sent by Light Gateway (7f). | – |
-| `c5fc` | unknown | Broadcast (200f); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `4cfd` | unknown | Answered to 2000 multi-reads; frames sent by Sensys (10); constant raw value 0000. Not shown in Sensys menus 1.16/1.17. | 0 (0.0) |
 | `50fd` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value fd00. | 253 (25.3) |
-| `fdfd` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 00c7. | -14592 (-1459.2) |
 
 ## Light Gateway (slave 84)
 
@@ -809,17 +756,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Status | Bus behaviour | Typical value |
 |---|---|---|---|
-| `dd01` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 00. | 0 |
-| `f201` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 00a1. | -24320 (-2432.0) |
-| `d302` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 00. | 0 |
-| `f902` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 0031. | 12544 (1254.4) |
-| `9a03` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 00bb. | -17664 (-1766.4) |
-| `092a` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 06. | 6 |
 | `432f` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 0000. | 0 (0.0) |
 | `442f` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 0000. | 0 (0.0) |
 | `452f` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 0000. | 0 (0.0) |
-| `cf4b` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 00. | 0 |
-| `9a83` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 006c. | 27648 (2764.8) |
 | `c48b` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 00. | 0 |
 | `c58b` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 00. | 0 |
 | `c68b` | unknown | Broadcast (2020); frames sent by Light Gateway (7f); constant raw value 00. | 0 |
@@ -827,13 +766,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `cc92` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
 | `cc9a` | unknown | Answered to 2000 multi-reads; frames sent by Sensys (10); constant raw value 00. | 0 |
 | `cc9e` | unknown | Answered to 2000 multi-reads; frames sent by Sensys (10); constant raw value 00. | 0 |
-| `00c1` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value 9a. | 154 |
 | `40c8` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
 | `9ccc` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
 | `ccd1` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
-| `d3d3` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value f9. | 249 |
-| `00dd` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value f2. | 242 |
-| `13e9` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); constant raw value f9. | 249 |
 | `c5f0` | unknown | Answered to 2000 multi-reads; frames sent by Sensys (10); constant raw value 00. | 0 |
 | `ddf2` | unknown | Broadcast (2010); frames sent by Light Gateway (7f); 3 distinct raw values. | 1 |
 
@@ -928,6 +863,15 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `05de` | unknown | Asked for with broadcast reads; frames sent by Light Gateway (7f). | – |
 | `20de` | unknown | Asked for with broadcast reads; frames sent by Light Gateway (7f). | – |
 | `6ef2` | unknown | Asked for with broadcast reads; frames sent by Light Gateway (7f). | – |
+
+## Decoder artefacts (not registers)
+
+These 67 IDs were produced by our first decoder, which split some `2010` / `200f` / `2020` broadcast records with the wrong width. For example `9101` is the second ID byte and the value of the `200f` record `0191` = `01`. The current decoder takes the width from the ID type (see [How an ID is built](protocol-notes.md#how-an-id-is-built)) and finds them rarely or never: replays of the raw log from 15.11.–09.12. and 14.–27.12.2026, checked on 28.12.2026. `9100` and `96be` are T4 IDs, which never answer here, and appeared only in the night of 17.–18.11.2026, when many broadcast records were corrupt. `0000` and `c300` are named in other projects, so they may still exist on other units or in direct reads.
+
+| Device | IDs |
+|---|---|
+| Energy manager (18) | `0000`, `0101`, `0200`, `0300`, `0500`, `0600`, `0800`, `4218`, `46a0`, `471e`, `472c`, `65c8`, `67c8`, `69aa`, `6ae6`, `6be6`, `6cbe`, `6dbe`, `6ebe`, `7132`, `71dc`, `7300`, `7396`, `7446`, `7627`, `9100`, `9101`, `9400`, `9402`, `9403`, `9405`, `9601`, `96aa`, `96be`, `96e6`, `9744`, `975e`, `9e37`, `9e75`, `aa00`, `be00`, `c100`, `c300`, `c500`, `c5fc`, `c600`, `cb00`, `cc04`, `d105`, `d900`, `e600`, `f718`, `f800`, `fd00`, `fdfd` |
+| Light Gateway (84) | `00c1`, `00dd`, `092a`, `13e9`, `9a03`, `9a83`, `cf4b`, `d302`, `d3d3`, `dd01`, `f201`, `f902` |
 
 ## Contributing
 

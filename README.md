@@ -13,7 +13,7 @@ Builds on the public BridgeNet work listed under [Sources and credits](#sources-
 
 | Folder | Content |
 |---|---|
-| `docs/registers.md`, `registers/registers.csv` | Register reference: every ID seen on this bus (778), each marked confirmed / hypothesis / unknown / unsupported with the evidence, Sensys menu, scale, value lists, writability and cross-references to other projects |
+| `docs/registers.md`, `registers/registers.csv` | Register reference: every ID seen on this bus (778), each marked confirmed / hypothesis / unknown / unsupported / artefact with the evidence, Sensys menu, scale, value lists, writability and cross-references to other projects |
 | `docs/protocol-notes.md` | Decoded protocol details: `2000` bitmask, `2050` look-ahead, `2051` schedules, `2070` clock, `2071` holiday, how an ID is built, official `c94b` / `ccf7` / `ca46` / `c54b` enums, backup heater stages and energy, known and unknown IDs |
 | `docs/error-codes.md` | Indoor and outdoor error codes and the 931 inverter sub-codes (from the R32 installation manual) |
 | `docs/backup-heater-analysis.md` | When and why the backup heater switches on (Sensys 1.3.x), from the raw log |

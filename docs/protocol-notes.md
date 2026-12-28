@@ -23,19 +23,19 @@ Do not use 7f or 10 as the ebusd master address.
 
 ## How an ID is built
 
-The two bytes of an ID are not arbitrary. The scheme comes from an Italian thesis quoted in [discussion #60](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/discussions/60); we checked it against the 778 IDs in [`registers.csv`](../registers/registers.csv). For an ID `abcd`:
+The two bytes of an ID are not arbitrary. The scheme comes from an Italian thesis quoted in [discussion #60](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet/discussions/60); we checked it against the 711 IDs in [`registers.csv`](../registers/registers.csv) that are not decoder artefacts. For an ID `abcd`:
 
 - first byte `ab` = data type **T** (top 3 bits) + parameter number **O** (low 5 bits);
 - second byte `cd` = group **D** (high nibble) / **G** (low nibble).
 
 | T | First byte | Width | Holds | IDs here |
 |---|---|---|---|---|
-| 0 | `00`–`1f` | 1 byte | flags, on/off states | 145 |
+| 0 | `00`–`1f` | 1 byte | flags, on/off states | 134 |
 | 1 | `20`–`3f` | 1 byte (assumed) | almost unused | 2 |
-| 2 | `40`–`5f` | 2 bytes, unsigned | counters: hours, kWh | 58 |
-| 3 | `60`–`7f` | 2 bytes, signed | analog values: °C, bar, rpm, kW | 255 |
-| 4, 5, 7 | `80`–`bf`, `e0`–`ff` | – | never answered here | 48 |
-| 6 | `c0`–`df` | 1 byte | enums and settings | 270 |
+| 2 | `40`–`5f` | 2 bytes, unsigned | counters: hours, kWh | 54 |
+| 3 | `60`–`7f` | 2 bytes, signed | analog values: °C, bar, rpm, kW | 241 |
+| 4, 5, 7 | `80`–`bf`, `e0`–`ff` | – | never answered here | 23 |
+| 6 | `c0`–`df` | 1 byte | enums and settings | 257 |
 
 So the type and width of an unknown ID are known before its meaning. For example, `489d` is T2, an unsigned value, and is probably not a temperature. There are exceptions in use: the `[minute][hour]` times `692b`, `6a2b` and `7e2b` are T3.
 
