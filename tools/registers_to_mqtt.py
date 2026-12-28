@@ -7,7 +7,8 @@ discovery sensor. Read-only towards the eBUS: it never touches the bus or ebusd.
 
 Row format (fields separated by "~"):
   device ~ id ~ status symbol ~ label ~ Sensys menu ~ writable ~ unit ~ typical decoded value
-Status symbols: ✅ confirmed, 🔸 hypothesis, ❔ unknown, ⛔ unsupported.
+Status symbols: ✅ confirmed, 🔸 hypothesis, ❔ unknown, ⛔ unsupported. Rows marked `artefact`
+(decoder artefacts, not registers on this bus) are left out.
 
 Usage:
   registers_to_mqtt.py [--labels local.json] [URL-or-path]
@@ -43,6 +44,8 @@ else:
     text = open(a.src, encoding='utf-8').read()
 lines = []
 for r in csv.DictReader(io.StringIO(text)):
+    if r['status'] == 'artefact':
+        continue
     lab = (LAB.get(r['device'] + ':' + r['id']) or r.get('label') or '').replace('~', ' ')[:60]
     dec = (r.get('top_decoded') or '').split(', ')[0]
     lines.append('~'.join([DEV.get(r['device'], r['device']), r['id'], ST.get(r['status'], '?'), lab,
