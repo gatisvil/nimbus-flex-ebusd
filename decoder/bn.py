@@ -301,7 +301,9 @@ def reinit(ts,src,d):
         RI['steps']+=1; RI['last']=ts; RI['lastwall']=time.time()
         if len(d)>=1 and d[0]==0xfe: RI['final']=True
 def reinit_idle():
-    # called from the main loop: close an event 15 s after its last 203a frame
+    # called from the main loop: publish the current count once after start (so HA entities exist before the
+    # first event), and close an event 15 s after its last 203a frame
+    if RI['pub']==0 and cl.is_connected(): pub_reinit()
     if RI['start'] is not None and RI['end'] is None and time.time()-RI['lastwall']>15: reinit_close()
 rx_own=re.compile(r'(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ >(31fe2051[0-9a-f]+)')
 def process(line):
