@@ -110,6 +110,9 @@
       "holiday": {
         "name": "Holiday mode"
       },
+      "bus_reinit_active": {
+        "name": "Bus re-initialising"
+      },
       "dhw_boost": {
         "name": "DHW boost"
       },
@@ -450,6 +453,9 @@
       },
       "em_firmware": {
         "name": "Firmware version"
+      },
+      "bus_reinit_count": {
+        "name": "Bus re-initialisations"
       },
       "sensys_clock_offset": {
         "name": "Sensys clock offset"

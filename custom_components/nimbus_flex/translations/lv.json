@@ -110,6 +110,9 @@
       "holiday": {
         "name": "Atvaļinājuma režīms"
       },
+      "bus_reinit_active": {
+        "name": "Kopne pārinicializējas"
+      },
       "dhw_boost": {
         "name": "KŪ boost"
       },
@@ -450,6 +453,9 @@
       },
       "em_firmware": {
         "name": "Programmaparatūras versija"
+      },
+      "bus_reinit_count": {
+        "name": "Kopnes pārinicializācijas"
       },
       "sensys_clock_offset": {
         "name": "Sensys pulksteņa nobīde"

@@ -47,3 +47,13 @@ The JSON attribute keys are short identifiers kept stable so existing dashboards
 | `pedeja` | last cleared error: `kods` code, `nosaukums` name, `sakums` start, `beigas` end, `ilgums_s` duration in s, `avots` source |
 | `sensys_laiks`, `precizitate_s` | Sensys clock reading / measurement accuracy in seconds |
 | `lo`, `hi`, `boost` | `4dfd` bytes for the binary sensor "Quiet mode active" (`nimbus_bn/quiet`): `lo` bit 0x02 = quiet mode on, bit 0x08 = DHW boost running (`boost`) |
+| `active`, `start`, `end`, `steps`, `complete` | bus re-initialisation (`nimbus_bn/bus_reinit`, `v` = count since the decoder state was created): in progress now, first and last `203a` frame, number of `203a` frames, whether the sequence reached `fe` |
+
+## Value widths
+
+Broadcast frames (`2010`/`200f`/`2020`) carry several `[ID][value]` records back to back, so the decoder must know each value's width. Order: width learned from a `200e` frame (`lens.json`), then `len` in `catalog.json`, then the type bits of the ID's first byte: `00`–`1f` and `c0`–`df` = 1 byte, `40`–`7f` = 2 bytes. That rule held for every ID in our register catalogue and is also documented by [NetBridge](https://github.com/lvitya586/NetBridge) (2010/2020 record classes). Only IDs outside those ranges fall back to trying 2 then 1 byte.
+
+## Bus re-initialisation
+
+A re-initialisation is a fast `00 fe 203a` sequence (up to 51 frames about 125 ms apart, ending in `fe`) with `2031`/`2034`/`2036` around it. The energy manager re-reads all participants, and the heat pump may pause for about 2 minutes. On our system it was triggered by an ebusd read of the heat pump (see `docs/protocol-notes.md`). Note that ebusd's default own address `31` is also the address of the Sensys role Z5 in BridgeNet. The single `00 fe 203a 01 1e` the energy manager sends every ~10 s is a heartbeat and is not counted.
+

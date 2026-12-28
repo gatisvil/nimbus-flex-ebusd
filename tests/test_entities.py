@@ -174,3 +174,21 @@ async def test_ebusd_status_values(hass: HomeAssistant, setup_entry, snapshot) -
     await hass.async_block_till_done()
     assert _state(hass, setup_entry, "ebus_signal", "binary_sensor").state == "off"
     assert _state(hass, setup_entry, "ebusd_uptime").state == "1691769"
+
+
+async def test_bus_reinit(hass: HomeAssistant, setup_entry) -> None:
+    """Decoder bus_reinit topic: counter with last event attributes, and an 'in progress' flag."""
+    msg = {"v": 3, "active": True, "start": "2026-12-27 22:50:29", "end": None, "steps": 12, "complete": False}
+    async_fire_mqtt_message(hass, "nimbus_bn/bus_reinit", json.dumps(msg))
+    await hass.async_block_till_done()
+    count = _state(hass, setup_entry, "bus_reinit_count")
+    assert count.state == "3"
+    assert count.attributes["state_class"] == "total_increasing"
+    assert count.attributes["last_start"] == "2026-12-27 22:50:29"
+    assert _state(hass, setup_entry, "bus_reinit_active", "binary_sensor").state == "on"
+
+    msg.update({"active": False, "end": "2026-12-27 22:50:57", "steps": 160, "complete": True})
+    async_fire_mqtt_message(hass, "nimbus_bn/bus_reinit", json.dumps(msg))
+    await hass.async_block_till_done()
+    assert _state(hass, setup_entry, "bus_reinit_active", "binary_sensor").state == "off"
+    assert _state(hass, setup_entry, "bus_reinit_count").attributes["steps"] == 160

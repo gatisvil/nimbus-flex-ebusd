@@ -36,6 +36,7 @@ LV = {
     "Nimbus energy manager": "Nimbus enerģijas pārvaldnieks",
     "Nimbus gateway": "Nimbus vārteja",
     # binary sensors
+    "Bus re-initialising": "Kopne pārinicializējas",
     "Main pump": "Galvenais sūknis",
     "External pump": "Ārējais sūknis",
     "Flow switch": "Plūsmas slēdzis",
@@ -173,6 +174,7 @@ LV = {
     "Active error": "Aktīvā kļūda",
     "Current error": "Pašreizējā kļūda",
     "Sensys clock offset": "Sensys pulksteņa nobīde",
+    "Bus re-initialisations": "Kopnes pārinicializācijas",
     "Buffer status": "Bufera stāvoklis",
     "Absent": "Nav",
     "Disabled": "Atspējots",
