@@ -19,6 +19,8 @@ Values marked *observed* come from this unit only. Other firmware can differ; se
 | 31 / 36 | ebusd |
 | 00 | Bus scan (`203a`/`203b`), not a device |
 
+On another Nimbus (FS 80 S, [issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)) the Sensys uses master address `70`. lvitya586/NetBridge lists fixed controller slots `10`/`15`, `70`/`75`, `f0`/`f5`, `01`/`06`, `11`/`16`, `31`/`36` and `71`/`76`; the `31` of our ebusd is one of them, and whether that matters is not known.
+
 Do not use 7f or 10 as the ebusd master address.
 
 ## How an ID is built
@@ -302,11 +304,17 @@ The energy manager broadcasts both, about every 15 min and at each change, toget
 - `649f`: buffer setpoint in effect, SIN ×0.1 °C.
 - `d99c`: setpoint level, **1 byte**: 1 = reduced, 2 = comfort.
 
+## `c194`…`c694` – active temperature level per zone
+
+Broadcast by the energy manager (`2010`, 1 byte each): 0 = off / frost protection, 1 = reduced, 2 = comfort. On a Nimbus FS 80 S, `c194` matched the zone 1 room setpoint `6996` in 79 of 79 samples (5 / 10 / 27 °C there), while `c294`…`c694` stayed 2 ([issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)). The zone mode itself is `c679` (2 = heat, 3 = auto).
+
+*Observed (15.11.–09.12.2026):* `c194` is always 2 here, with `6996` at the comfort setpoint 17.0 °C. All six went to 0 together a few times on 18.–20.11., when the DHW and buffer targets also dropped to frost protection (whole system off).
+
 *Observed (13.–15.12.2026):* `d99c` goes 2 → 1 at 22:01 and 1 → 2 at 06:01 every day, matching the buffer time program here (reduced 22:00–06:00). `649f` switches with it between the comfort and reduced buffer temperatures set in Sensys (36 / 33 °C). Same IDs and meaning on a Compact M 70M (BernardoTorio, #57).
 
 `d99c` has no fixed length in the frame, and the 2-byte guess splits these frames wrongly (`649f` was lost). The decoder now takes the width from the catalog (`"len": 1`).
 
-## `42f7` – energy manager configuration revision (candidate)
+## `42f7` – energy manager configuration revision
 
 Broadcast by the energy manager in `13fe2010 0a 6447 0000 00 42f7 [18][N] 00`. The first byte is always `0x18` (also `18` on the Compact M 70M). The second byte N grows with each write of an energy manager parameter and stays the same otherwise:
 
@@ -314,6 +322,7 @@ Broadcast by the energy manager in `13fe2010 0a 6447 0000 00 42f7 [18][N] 00`. T
 - 18.12. 06:14: Sensys 1.3.0 changed by hand → 09, as predicted.
 - 18.12. 14:51–14:58: 20 more steps while the integration's controls were tested (some writes count twice). No change since then (checked to 23.12.).
 - Schedule (`2051`), clock (`2070`) and gateway (`84`) writes do not count.
+- 28.12.: the same on a Nimbus FS 80 S ([issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)): N stepped with each change of the heating water setpoint, and automatic schedule transitions did not count.
 
 It wrapped once, `0x41` → `0x03` on 02.12., for an unknown reason. Because of this counter, it is easy to see whether something writes to the energy manager more often than intended.
 

@@ -19,9 +19,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | Status | Count |
 |---|---|
-| confirmed | 244 |
-| hypothesis | 176 |
-| unknown | 284 |
+| confirmed | 245 |
+| hypothesis | 180 |
+| unknown | 279 |
 | unsupported | 7 |
 | artefact | 67 |
 | **total** | **778** |
@@ -130,7 +130,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 ## Energy manager / indoor unit (slave 18)
 
-619 IDs: 185 confirmed, 143 hypothesis, 284 unknown, 7 unsupported.
+619 IDs: 186 confirmed, 145 hypothesis, 226 unknown, 7 unsupported, 55 artefact.
 
 ### Confirmed
 
@@ -316,6 +316,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `4bda` | Backup heater energy, space heating, high word |  | kWh ÷360 | High 16 bits, see 4ada. | read-only |
 | `4cda` | Backup heater energy, DHW, low word |  | kWh ÷360 | Low 16 bits of a 32-bit counter (with 4dda), unsigned, for DHW, boost and thermal cleanse. Read by Sensys ever… | read-only |
 | `4dda` | Backup heater energy, DHW, high word |  | kWh ÷360 | High 16 bits, see 4cda. | read-only |
+| `42f7` | Energy manager configuration revision |  |  | 2 bytes [18][N]: N grows by one with each energy manager parameter write. First byte always 0x18. | read-only |
 | `ccf7` | Buffer status | 20.1.4 |  | 0=absent;1=disabled;2=off;3=charged;4=charge_request;5=antifreeze;6=antifreeze;7=high_probe_error;8=overtempe… | read-only |
 | `d4f7` | Hydraulic scheme diagnostic | 1.16.1 |  |  |  |
 | `d8f8` | Tank electric heater | 1.18.1 |  |  |  |
@@ -328,7 +329,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 |---|---|---|---|
 | `1903` | heatpump anode | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here | `00 01` |
 | `0007` | timer prog 1 day part 1 | named in: ysard | – |
-| `6213` | Second DHW tank sensor? (6213) | 30.11–15.12.2026: follows 7017 (DHW tank) about 3 °C below it and drops further when hot water is drawn (17–30 °C against 35–44 °C). Other units show 778–3487 here, so the meaning may differ by model \| 27.12.2026: fell from 47.7 to 40.9 and from 49.0 to 41.0 during two DHW boost runs while the tank (7747) rose to 66 °C, and took about 4 h to recover; fits a lower tank sensor that sees cold inlet water, not confirmed | `e301 df01 e901` |
+| `6213` | DHW sensor raw value? (6213) | 30.11–15.12.2026: follows 7017 (DHW tank) about 3 °C below it and drops further when hot water is drawn (17–30 °C against 35–44 °C). Other units show 778–3487 here, so the meaning may differ by model \| 27.12.2026: fell from 47.7 to 40.9 and from 49.0 to 41.0 during two DHW boost runs while the tank (7747) rose to 66 °C, and took about 4 h to recover; fits a lower tank sensor that sees cold inlet water, not confirmed \| 28.12.2026: on a Nimbus FS 80 S (this repo's issue #23) 1288–1467, falling during DHW heating and rising while the tank cools, the same direction as here on 27.12; so probably a raw sensor value (NTC resistance or ADC count), not °C/10 | `e301 df01 e901` |
 | `0120` | heating enabled | confirmed on another Nimbus installation (koszoaron); not verified here \| value list from ysard (unchecked here) | `01` |
 | `0220` | dhw enabled | named in: claytonn73, hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard | `01` |
 | `0f20` | celectic status | named in: koszoaron, ysard | `00` |
@@ -426,14 +427,19 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `0491` | heat request z4 | named in: hesselonline, koszoaron | `00` |
 | `0591` | ign6 | value list from ysard (unchecked here) | `00` |
 | `0691` | heat request z6 | named in: claytonn73, hesselonline, koszoaron | `00` |
-| `c194` | z1 mode state | value list as given by koszoaron (unchecked here) | `02 00` |
+| `c194` | Zone 1 active temperature level | koszoaron's value list (0 off, 1 time program, 2 manual) does not fit \| 28.12.2026: on a Nimbus FS 80 S (this repo's issue #23) 79 of 79 samples match the zone 1 room setpoint 6996 (0 with 5 °C frost protection, 1 with 10 °C reduced, 2 with 27 °C comfort), while c294–c694 stayed 2. Here: always 2 while 6996 is at the comfort setpoint 17.0 °C, and 0 only when the whole system was switched off (18.–20.11.2026, together with c294–c694); 1 never seen here | `02 00` |
+| `c294` | Zone 2 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 2 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
+| `c394` | Zone 3 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 3 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
+| `c494` | Zone 4 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 4 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
+| `c594` | Zone 5 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 5 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
+| `c694` | Zone 6 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 6 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
 | `d394` | broadcast d394 | named in: claytonn73, koszoaron | `02` |
 | `6c96` | zone setpoints5 | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6d96` | zone setpoints2 | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6e96` | z6 room setpoint | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6497` | hot water target temp 2 | named in: koszoaron, ysard | `4402` |
 | `489d` | broadcast 489d | constant in the 15.11–09.12.2026 capture \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `003f` |
-| `c9c1` | humidity | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified \| 20.–27.12.2026: always the low byte of the Sensys broadcast 489d (296 → 40), so both carry the same value; does not follow the house humidity sensors (40–48 %) | `26 25 27` |
+| `c9c1` | Same value as Sensys 489d (low byte) | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified \| 20.–27.12.2026: always the low byte of the Sensys broadcast 489d (296 → 40), so both carry the same value; does not follow the house humidity sensors (40–48 %) \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches | `26 25 27` |
 | `cac1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `cbc1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `4bd1` | hours burner on CH | named in: claytonn73, koszoaron, wrongisthenewright, ysard | – |
@@ -461,12 +467,11 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `01f5` | Manual mode 2 | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
 | `02f5` | – | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
 | `03f5` | Manual mode 2 | our register catalogue lists it in a group ("cf2a, 00f3–07f3, 0cf4–0ef4, 01f5–03f5"); group confirmed, this member not… | `00` |
-| `42f7` | Energy manager configuration revision (candidate) | 18.12.2026 06:14: N went 08 → 09 at the moment Sensys 1.3.0 was changed. 09.12: four quiet-window writes gave 04, 05, 06, 07; 11.12 18:05: buffer reduced setpoint → 08. 18.12 14:51–14:58: 20 steps during the write tests,… | `1803 1841 1839` |
 | `c3f8` | – | our register catalogue: candidate, not verified | `00` |
 | `c5f8` | – | our register catalogue: candidate, not verified | `00` |
 | `c6f8` | – | our register catalogue: candidate, not verified | `00` |
 | `4ffd` | broadcast 4ffd | our register catalogue: candidate, not verified | `0000` |
-| `74fd` | System flow temperature (74fd) | 16.–17.12.2026: r = 0.98 against 7610 on a 1-minute grid. Not shown in a Sensys menu we know of, so not confirmed. | `7501 7201 7401` |
+| `74fd` | System flow temperature (74fd) | 16.–17.12.2026: r = 0.98 against 7610 on a 1-minute grid. Not shown in a Sensys menu we know of, so not confirmed. \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): r = 0.995 against 7610, median difference −0.3 °C | `7501 7201 7401` |
 
 ### Unknown and unsupported
 
@@ -653,11 +658,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `d38d` | unknown | Broadcast (200f, 2020); asked for with broadcast reads; frames sent by energy manager (13); constant raw value 00. | 0 |
 | `6f8f` | unknown | Broadcast (2020); frames sent by energy manager (13); constant raw value 3200. | 50 (5.0) |
 | `c48f` | unknown | Broadcast (2020); frames sent by energy manager (13); 2 distinct raw values. | 1 |
-| `c294` | unknown | Broadcast (2010); frames sent by energy manager (13); 2 distinct raw values. | 2 |
-| `c394` | unknown | Broadcast (2010); frames sent by energy manager (13); 2 distinct raw values. | 2 |
-| `c494` | unknown | Broadcast (2010); frames sent by energy manager (13); 2 distinct raw values. | 2 |
-| `c594` | unknown | Broadcast (2010); frames sent by energy manager (13); 2 distinct raw values. | 2 |
-| `c694` | unknown | Broadcast (2010); frames sent by energy manager (13); 2 distinct raw values. | 2 |
 | `d194` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 05. | 5 |
 | `d294` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 03. | 3 |
 | `d494` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 02. | 2 |
@@ -713,7 +713,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 ## Light Gateway (slave 84)
 
-54 IDs: 15 confirmed, 12 hypothesis, 27 unknown.
+54 IDs: 15 confirmed, 12 hypothesis, 15 unknown, 12 artefact.
 
 ### Confirmed
 
@@ -787,7 +787,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying; 20.–27.12.2026: 289–297, its low byte is always the energy manager's c9c1; not the room temperature (rooms 22.8–23.2 °C while it moved by 0.5) \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `2601 2501 2701` |
+| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying; 20.–27.12.2026: 289–297, its low byte is always the energy manager's c9c1; not the room temperature (rooms 22.8–23.2 °C while it moved by 0.5) \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches | `2601 2501 2701` |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `02` |
 
 ## Unknown slave fc (asked for by Sensys, never answers)
