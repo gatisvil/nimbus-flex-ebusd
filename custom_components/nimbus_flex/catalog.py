@@ -273,6 +273,11 @@ ITEMS: list[Item] = [
          diagnostic=True, enabled=False, icon="mdi:cog-outline"),
     Item("em_firmware", "Firmware version", (("e", "energymgr/sw_version", ""),),
          kind=VERSION, diagnostic=True, icon="mdi:chip"),
+    Item("bus_reinit_count", "Bus re-initialisations", (("b", "bus_reinit", "v"),),
+         state_class=TOTAL_INC, icon="mdi:lan-disconnect",
+         attrs=(("start", "last_start"), ("end", "last_end"), ("steps", "steps"), ("complete", "complete"))),
+    Item("bus_reinit_active", "Bus re-initialising", (("b", "bus_reinit", "active"),),
+         platform="binary_sensor", icon="mdi:lan-pending", diagnostic=True),
     Item("sensys_clock_offset", "Sensys clock offset", (("b", "clock", "v"),),
          device_class="duration", unit="s", state_class=MEAS, diagnostic=True),
 
