@@ -23,9 +23,9 @@ LV = {
     "Adds controls that change heat pump settings (setpoints, modes, quiet mode, holiday). Off by default. Each setting can be written at most 12 times per hour.":
         "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, "
         "atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
-    "With writes enabled, sends the Home Assistant time to Sensys at 03:00 when it is off by a minute or more. Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first.":
-        "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti "
-        "vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa "
+    "With writes enabled, sends the Home Assistant time to Sensys at 03:00 when it is off by two minutes or more. Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first.":
+        "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par divām "
+        "minūtēm vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa "
         "sinhronizācijas automatizāciju.",
     "Use letters, digits, _, - and / only.": "Lieto tikai burtus, ciparus, _, - un /.",
     "This ebusd topic prefix is already configured.": "Šis ebusd tēmas prefikss jau ir iestatīts.",

@@ -193,9 +193,9 @@ while you switch.
 The **Sync Sensys clock** button sends the Home Assistant time to Sensys (`2070`) at
 the next full minute; the frame has no seconds. With the option **Sync the Sensys
 clock every night** it also happens at 03:00, but only on nights when the last
-*Sensys clock offset* is a minute or more (either way), so Sensys is not written every
+*Sensys clock offset* is two minutes or more (either way), so Sensys is not written every
 night for a few seconds of drift; with the usual drift of about +11 s a day that is
-about once every five days. Sensys accepts the time only while its menu 19.0.3
+about once every eleven days. Sensys accepts the time only while its menu 19.0.3
 *Internet time* is off.
 
 The result is checked with the decoder's clock offset (*Sensys clock offset* sensor):

@@ -35,7 +35,7 @@ CLOCK_ATTEMPTS = 3
 CLOCK_CHECK_DELAY = 75
 CLOCK_TOLERANCE = 20  # seconds; the decoder measures with about 10 s precision
 DAILY_AT = (2, 59, 30)  # schedule the daily sync for 03:00:00
-DAILY_MIN_OFFSET = 60  # seconds; smaller offsets are left alone at night
+DAILY_MIN_OFFSET = 120  # seconds; smaller offsets are left alone at night
 DAILY_MAX_AGE = timedelta(hours=2)  # the decoder publishes the offset at least every 30 min
 WINTER_FLAG = 1  # last byte of 2070; the summer value is not confirmed yet
 
