@@ -269,8 +269,8 @@ def clock(ts_full,src,d):
 # --- Bus re-initialisation: a fast 203a sequence (up to 51 steps ~125 ms apart: 02 09 0a ... 50 fe) with
 # 2031/2034/2036 around it. Seen when a participant appears or changes role (Sensys restart, service, or an
 # unexpected read from ebusd's own address 31 = Sensys role Z5). Our EM also sends a single 00 fe 203a 1e
-# every ~10 s; that heartbeat is not counted. A run = 203a frames less than 2 s apart; it counts as a
-# re-initialisation once it reaches 10 frames.
+# every ~10 s; that heartbeat is not counted. A run = 203a frames less than 2 s apart; it counts once it reaches
+# 10 frames, and runs less than 30 s apart belong to the same re-initialisation.
 RI={'run_start':None,'run_last':None,'run_steps':0,'start':None,'end':None,'last':None,'lastwall':0,'steps':0,
     'src':None,'final':False,'count':state.get('_bus_reinit',{}).get('n',0),'pub':0}
 def _secs(a,b):
@@ -288,14 +288,17 @@ def reinit_close():
         RI['end']=RI['last']; pub_reinit()
 def reinit(ts,src,d):
     if RI['run_last'] is None or _secs(RI['run_last'],ts)>2:
-        reinit_close()                                   # replay: a gap ends the previous event
         RI.update({'run_start':ts,'run_steps':0})
     RI['run_steps']+=1; RI['run_last']=ts
     if RI['run_steps']==10:                             # a real sequence, not the 10 s heartbeat
-        RI.update({'start':RI['run_start'],'end':None,'src':src,'final':False}); RI['count']+=1
-        state['_bus_reinit']={'n':RI['count']}; pub_reinit()
-    if RI['start'] is not None and RI['end'] is None:
-        RI['steps']=RI['run_steps']; RI['last']=ts; RI['lastwall']=time.time()
+        if RI['last'] is not None and _secs(RI['last'],RI['run_start'])<=30:
+            RI['end']=None; RI['steps']+=9              # second run of the same re-initialisation (often 2 runs ~3 s apart)
+        else:
+            reinit_close()
+            RI.update({'start':RI['run_start'],'end':None,'src':src,'final':False,'steps':9}); RI['count']+=1
+            state['_bus_reinit']={'n':RI['count']}; pub_reinit()
+    if RI['start'] is not None and RI['end'] is None and RI['run_steps']>=10:
+        RI['steps']+=1; RI['last']=ts; RI['lastwall']=time.time()
         if len(d)>=1 and d[0]==0xfe: RI['final']=True
 def reinit_idle():
     # called from the main loop: close an event 15 s after its last 203a frame
