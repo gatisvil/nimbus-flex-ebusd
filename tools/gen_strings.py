@@ -46,7 +46,7 @@ CONFIG_FIELDS = {
     ),
     "clock_sync": (
         "Sync the Sensys clock every night",
-        "With writes enabled, sends the Home Assistant time to Sensys at 03:00 when it is off by a minute or more. "
+        "With writes enabled, sends the Home Assistant time to Sensys at 03:00 when it is off by two minutes or more. "
         "Needs Sensys menu 19.0.3 Internet time off. Turn off the old clock sync automation first.",
     ),
 }

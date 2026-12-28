@@ -208,9 +208,9 @@ async def test_daily_clock_sync(hass: HomeAssistant, mqtt_mock, snapshot, freeze
         await hass.async_block_till_done()
     assert _published(mqtt_mock) == []
 
-    # offset under a minute: left alone
+    # offset under two minutes: left alone
     freezer.move_to("2026-12-19 00:40:00+00:00")
-    _clock(hass, 49, dt_util.utcnow())
+    _clock(hass, 110, dt_util.utcnow())
     await hass.async_block_till_done()
     freezer.move_to("2026-12-19 00:59:00+00:00")
     for _ in range(4):
@@ -219,9 +219,9 @@ async def test_daily_clock_sync(hass: HomeAssistant, mqtt_mock, snapshot, freeze
         await hass.async_block_till_done()
     assert _published(mqtt_mock) == []
 
-    # a minute or more: synced at 03:00
+    # two minutes or more: synced at 03:00
     freezer.move_to("2026-12-20 00:40:00+00:00")
-    _clock(hass, -61, dt_util.utcnow())
+    _clock(hass, -121, dt_util.utcnow())
     await hass.async_block_till_done()
     freezer.move_to("2026-12-20 00:59:00+00:00")
     for _ in range(4):

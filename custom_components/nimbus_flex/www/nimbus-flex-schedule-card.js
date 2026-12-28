@@ -18,7 +18,7 @@
  */
 
 const CARD_TYPE = 'nimbus-flex-schedule-card';
-const CARD_VERSION = '0.5.4';
+const CARD_VERSION = '0.5.5';
 const DOMAIN = 'nimbus_flex';
 
 // integration entity keys (translation_key) per program

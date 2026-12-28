@@ -16,7 +16,7 @@
           "decoder_prefix": "decoder/bn.py tēmas prefikss, parasti nimbus_bn.",
           "zones": "Zonu vienības tiek izveidotas tikai zonām līdz šim numuram.",
           "enable_writes": "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
-          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
+          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par divām minūtēm vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
         }
       }
     },
@@ -44,7 +44,7 @@
           "decoder_prefix": "decoder/bn.py tēmas prefikss, parasti nimbus_bn.",
           "zones": "Zonu vienības tiek izveidotas tikai zonām līdz šim numuram.",
           "enable_writes": "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
-          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
+          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par divām minūtēm vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
         }
       }
     },
