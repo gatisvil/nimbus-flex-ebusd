@@ -8,7 +8,9 @@
 Notes:
 - Lines with source address `7f` are **passive**: ebusd only decodes the Ariston Wi-Fi gateway's own reads. They stop updating if the gateway is offline (cloud disconnected). Add your own `r` lines without the QQ if you need those values without the cloud.
 - Never poll `2001` from ebusd (31): on this setup it hung the adapter. Use `2000`.
-- Writes (`w` lines) were tested on site one at a time, with the Sensys display checked and the old value restored. Lines marked `NOT TESTED` were never sent.
+- Writes (`w` lines) were tested on site one at a time, with the Sensys display checked and the old value restored. Lines marked `NOT TESTED` (zone 2 and 3 mode) were never sent; this unit uses zone 1 only.
+- `counter_4ada` and `counter_4cda` are the backup heater energy counters for heating and DHW (kWh); the message names are older than that finding.
+- Before adding a periodic read to the heat pump (`1e`), read *Polling safety* in [docs/protocol-notes.md](../docs/protocol-notes.md#polling-safety-reads-of-1e-that-trigger-a-bus-re-scan).
 - Three local edits to `ariston.csv` (upstream may already differ):
   - `hydraulic_scheme` (dc28) enum;
   - `6176` broadcast renamed to `z6_lwt_min`;
