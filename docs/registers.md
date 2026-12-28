@@ -328,7 +328,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `c300` | pump current modulation | named in: claytonn73, koszoaron, wrongisthenewright | `00` |
 | `1903` | heatpump anode | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here | `00 01` |
 | `0007` | timer prog 1 day part 1 | named in: ysard | – |
-| `6213` | Second DHW tank sensor? (6213) | 30.11–15.12.2026: follows 7017 (DHW tank) about 3 °C below it and drops further when hot water is drawn (17–30 °C against 35–44 °C). Other units show 778–3487 here, so the meaning may differ by model | `e301 df01 e901` |
+| `6213` | Second DHW tank sensor? (6213) | 30.11–15.12.2026: follows 7017 (DHW tank) about 3 °C below it and drops further when hot water is drawn (17–30 °C against 35–44 °C). Other units show 778–3487 here, so the meaning may differ by model \| 27.12.2026: fell from 47.7 to 40.9 and from 49.0 to 41.0 during two DHW boost runs while the tank (7747) rose to 66 °C, and took about 4 h to recover; fits a lower tank sensor that sees cold inlet water, not confirmed | `e301 df01 e901` |
 | `0120` | heating enabled | confirmed on another Nimbus installation (koszoaron); not verified here \| value list from ysard (unchecked here) | `01` |
 | `0220` | dhw enabled | named in: claytonn73, hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard | `01` |
 | `0f20` | celectic status | named in: koszoaron, ysard | `00` |
@@ -433,7 +433,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6e96` | z6 room setpoint | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6497` | hot water target temp 2 | named in: koszoaron, ysard | `4402` |
 | `489d` | broadcast 489d | constant in the 15.11–09.12.2026 capture \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `003f` |
-| `c9c1` | humidity | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified | `26 25 27` |
+| `c9c1` | humidity | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified \| 20.–27.12.2026: always the low byte of the Sensys broadcast 489d (296 → 40), so both carry the same value; does not follow the house humidity sensors (40–48 %) | `26 25 27` |
 | `cac1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `cbc1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `4bd1` | hours burner on CH | named in: claytonn73, koszoaron, wrongisthenewright, ysard | – |
@@ -852,7 +852,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `2601 2501 2701` |
+| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying; 20.–27.12.2026: 289–297, its low byte is always the energy manager's c9c1; not the room temperature (rooms 22.8–23.2 °C while it moved by 0.5) \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `2601 2501 2701` |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `02` |
 
 ## Unknown slave fc (asked for by Sensys, never answers)
