@@ -40,6 +40,12 @@ async def test_snapshot_values(hass: HomeAssistant, setup_entry, snapshot) -> No
     assert s("em_state").state == "buffer_heating_dhw"
     assert s("ch_electric_energy").state == "14754.214"
     assert s("ch_electric_energy").attributes["state_class"] == "total_increasing"
+    heater = s("backup_heater_energy_heating")
+    assert heater.state == "2965.203"
+    assert heater.attributes["device_class"] == "energy"
+    assert heater.attributes["unit_of_measurement"] == "kWh"
+    assert heater.attributes["state_class"] == "total_increasing"
+    assert s("backup_heater_energy_dhw").state == "1684.85"
     assert s("outdoor_temp").state == "4.8"
     assert s("buffer_status").state == "charged"
     assert s("buffer_setpoint_level").state == "comfort"

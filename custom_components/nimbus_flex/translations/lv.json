@@ -362,6 +362,12 @@
       "cooling_electric_energy": {
         "name": "Dzesēšanas elektroenerģija"
       },
+      "backup_heater_energy_heating": {
+        "name": "Rezerves sildītāja enerģija, apkure"
+      },
+      "backup_heater_energy_dhw": {
+        "name": "Rezerves sildītāja enerģija, KŪ"
+      },
       "heating_hours": {
         "name": "Apkures stundas"
       },
@@ -534,12 +540,6 @@
       },
       "probe_6213": {
         "name": "Devējs 6213 (neapstiprināts)"
-      },
-      "counter_4ada": {
-        "name": "Skaitītājs 4ada (neapstiprināts)"
-      },
-      "counter_4cda": {
-        "name": "Skaitītājs 4cda (neapstiprināts)"
       },
       "value_4bfd": {
         "name": "4bfd siltuma avoti (neapstiprināts)"

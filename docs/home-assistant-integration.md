@@ -51,7 +51,7 @@ up as unavailable entities.
 | Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error, last inverter error code |
 | Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only, cooling), eBUS signal and ebusd uptime (diagnostic) |
 | Gateway | Wi-Fi on/off and state, Internet time, Internet outdoor temperature |
-| Energy | heating, DHW and cooling electric energy (kWh, `total_increasing`, usable in the Energy dashboard) |
+| Energy | heating, DHW and cooling electric energy, backup heater energy for heating and DHW (kWh, `total_increasing`, usable in the Energy dashboard) |
 | Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
 | DHW | comfort / reduced temperature, current target, program level, comfort function, boost, thermal cleanse |
 | Zones 1–3 | comfort / reduced temperature, current room target, flow target, heat request, mode, heating curve offset and slope, flow limits, automatic winter mode (threshold, delay), quick night setback, heating controller |
@@ -73,6 +73,15 @@ Things to know:
   entities using the decoder become unavailable when `nimbus_bn/status` is `offline`.
 - Enum values that are not in the known list are shown as *unknown*; the decoder raw
   value is kept in the `raw` attribute where there is one.
+- *Backup heater energy, heating* and *Backup heater energy, DHW* are the energy
+  manager's own counters of the electric backup heater (`4ada`/`4bda` and `4cda`/`4dda`,
+  see [protocol notes](protocol-notes.md#4bfd--backup-heater-stages-and-4ada--4cda--backup-heater-energy));
+  the DHW one also counts boost and thermal cleanse. The electric energy counters count
+  the outdoor unit only, so add the heater as a separate device in the Energy dashboard.
+  ebusd gets a new value when Sensys reads the counters, about every two hours, so the
+  heater energy shows up in the hour of that read. Version 0.5.5 replaces the disabled
+  entities *Counter 4ada (unconfirmed)* and *Counter 4cda (unconfirmed)*; Home Assistant
+  then lists those as no longer provided, and you can delete them.
 - *Schedule now* is worked out from the decoder's copy of the weekly program (day `0`
   is Sunday, 48 half-hour slots) and the Home Assistant clock, and is re-checked on
   every full and half hour. If the Sensys clock is far off, the energy manager may

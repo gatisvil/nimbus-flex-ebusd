@@ -362,6 +362,12 @@
       "cooling_electric_energy": {
         "name": "Cooling electric energy"
       },
+      "backup_heater_energy_heating": {
+        "name": "Backup heater energy, heating"
+      },
+      "backup_heater_energy_dhw": {
+        "name": "Backup heater energy, DHW"
+      },
       "heating_hours": {
         "name": "Heating hours"
       },
@@ -534,12 +540,6 @@
       },
       "probe_6213": {
         "name": "Probe 6213 (unconfirmed)"
-      },
-      "counter_4ada": {
-        "name": "Counter 4ada (unconfirmed)"
-      },
-      "counter_4cda": {
-        "name": "Counter 4cda (unconfirmed)"
       },
       "value_4bfd": {
         "name": "4bfd heat sources (unconfirmed)"
