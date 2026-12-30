@@ -109,6 +109,24 @@ async def test_sensys_humidity(hass: HomeAssistant, setup_entry) -> None:
     assert humidity.attributes["state_class"] == "measurement"
 
 
+async def test_backup_heater_stages(hass: HomeAssistant, setup_entry) -> None:
+    for raw, expected in ((15, "stages_1_2"), (11, "stage_1"), (10, "off"), (42, "unknown")):
+        async_fire_mqtt_message(hass, "nimbus_bn/hp_state", json.dumps({"c94b_dec": 4, "v_4bfd": raw}))
+        await hass.async_block_till_done()
+        stages = _state(hass, setup_entry, "backup_heater_stages")
+        assert stages.state == expected, raw
+        assert stages.attributes["raw_value"] == raw
+    assert stages.attributes["device_class"] == "enum"
+
+
+async def test_thermal_cleanse_max_duration(hass: HomeAssistant, setup_entry) -> None:
+    async_fire_mqtt_message(hass, "nimbus_bn/ca2a", json.dumps({"v": 6, "raw": 6, "src": "13", "pb": "2020"}))
+    await hass.async_block_till_done()
+    duration = _state(hass, setup_entry, "thermal_cleanse_max_duration")
+    assert duration.state == "6"
+    assert duration.attributes["unit_of_measurement"] == "h"
+
+
 async def test_second_source_does_not_blank(hass: HomeAssistant, setup_entry) -> None:
     async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_tank_temp", json.dumps({"temp": {"value": 44.7}}))
     async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_store_temp", json.dumps({"0": {"name": "", "value": None}}))
