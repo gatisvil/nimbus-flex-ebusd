@@ -19,8 +19,8 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | Status | Count |
 |---|---|
-| confirmed | 245 |
-| hypothesis | 288 |
+| confirmed | 247 |
+| hypothesis | 286 |
 | unknown | 171 |
 | unsupported | 7 |
 | artefact | 67 |
@@ -165,7 +165,7 @@ Zones: ✅ confirmed, 🔸 hypothesis, ❔ unknown. HT / LT = high / low tempera
 | **Live values** | | | | |
 | `6996` … `6e96` | Current room setpoint | 4.3.1 | – | ✅✅✅🔸🔸🔸 |
 | `0191` … `0691` | Heat request | 4.3.4 | – | ✅✅✅🔸🔸🔸 |
-| `c9c1` … `cec1` | Relative humidity | 4.3.7 | – | 🔸🔸🔸🔸🔸🔸 |
+| `c9c1` … `cec1` | Relative humidity | 4.3.7 | – | ✅🔸🔸🔸🔸🔸 |
 | `6197` … `6697` | Current flow temperature target | 4.3.8 | – | ✅✅✅🔸🔸🔸 |
 | `c194` … `c694` | Active temperature level (off / reduced / comfort) | – | – | 🔸🔸🔸🔸🔸🔸 |
 | **Cooling (menus shown only with 1.8.0 = 1; 0 here)** | | | | |
@@ -208,7 +208,7 @@ Not per zone: `6426` zone frost temperature (one ID for all zones, Sensys 4.0.3 
 
 ## Energy manager / indoor unit (slave 18)
 
-619 IDs: 186 confirmed, 253 hypothesis, 118 unknown, 7 unsupported, 55 artefact.
+619 IDs: 187 confirmed, 252 hypothesis, 118 unknown, 7 unsupported, 55 artefact.
 
 ### Confirmed
 
@@ -377,6 +377,7 @@ Not per zone: `6426` zone frost temperature (one ID for all zones, Sensys 4.0.3 
 | `759e` | Buffer high sensor | 20.1.2 / 20.1.0 | °C ÷10 |  | read-only |
 | `769e` | Buffer low sensor | 20.1.2 / 20.1.0 | °C ÷10 |  | read-only |
 | `649f` | Buffer setpoint in effect |  | °C ÷10 | Setpoint the energy manager currently applies to the buffer: comfort or reduced, following the buffer time pro… | read-only |
+| `c9c1` | Zone 1 relative humidity | 4.3.7 | % | Relative humidity of zone 1 in %, measured by the Sensys room unit (the first byte of its broadcast 489d). Rea… | read-only |
 | `40d1` | HP running hours | 13.7.0 | h |  | read-only |
 | `51d1` | Resistor 1/2/3 running hours | 1.14.3–1.14.5 | h |  | read-only |
 | `52d1` | Resistor 1/2/3 running hours | 1.14.3–1.14.5 | h |  | read-only |
@@ -622,7 +623,6 @@ Not per zone: `6426` zone frost temperature (one ID for all zones, Sensys 4.0.3 
 | `6597` | Zone 5 current flow temperature target (zone not used) | also listed, unnamed, by koszoaron \| 29.12.2026: same ID family as the confirmed zone flow targets 6197–6397 (type T3, O = 1…6, group 97); zones that are not set up show 58.0 °C, here zones 3–6 and on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) zones 4–6 (its zones 1–3 showed 35.0 °C) \| lvitya586/NetBridge 2038 reference (object model): 6197…6797 is one first-byte instance family with base 60, like 0990…0e90 (base 08) and c194…c794 (base c0) | `4402` |
 | `6697` | Zone 6 current flow temperature target (zone not used) | also listed, unnamed, by koszoaron \| 29.12.2026: same ID family as the confirmed zone flow targets 6197–6397 (type T3, O = 1…6, group 97); zones that are not set up show 58.0 °C, here zones 3–6 and on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) zones 4–6 (its zones 1–3 showed 35.0 °C) \| lvitya586/NetBridge 2038 reference (object model): 6197…6797 is one first-byte instance family with base 60, like 0990…0e90 (base 08) and c194…c794 (base c0) | `4402` |
 | `489d` | broadcast 489d | constant in the 15.11–09.12.2026 capture \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature \| 29.12.2026: the same constant bytes 00 3f from the energy manager on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) | `003f` |
-| `c9c1` | Zone 1 relative humidity? | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified \| 20.–27.12.2026: always the low byte of the Sensys broadcast 489d (296 → 40), so both carry the same value; does not follow the house humidity sensors (40–48 %) \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches \| 29.12.2026: also on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log): 60 = low byte of its Sensys 489d (316), so three installations match \| 30.12.2026: claytonn73 reads c9c1…cec1 as the zone 1–6 humidity (zone1.csv: Z1 Humidity); the installer manual has 4.3.7 / 5.3.7 / 6.3.7 Relative humidity (%); c9c1 is the first byte of Sensys 489d (second byte always 01): 35–41 here (heated house in winter) and 60 on the unheated 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log), both plausible humidity values; the weak negative correlation with the flow setpoint (colder weather, drier indoor air) fits too; against it: on 20.–27.12 it did not follow the house humidity sensors (40–48 %), so this stays open | `26 25 27 24 28 23` |
 | `cac1` | Zone 2 relative humidity | 30.12.2026: zone family `c9c1`…`cec1` (first ID byte c9…ce = zones 1–6); installer manual (parameter table) 5.3.7 Relative humidity; claytonn73: zone2.humidity; 0 here (no humidity sensor in this zone) | `00` |
 | `cbc1` | Zone 3 relative humidity | 30.12.2026: zone family `c9c1`…`cec1` (first ID byte c9…ce = zones 1–6); installer manual (parameter table) 6.3.7 Relative humidity; claytonn73: zone3.humidity; 0 here (no humidity sensor in this zone) | `00` |
 | `ccc1` | Zone 4 relative humidity (zone not used here) | 30.12.2026: zone family `c9c1`…`cec1` (first ID byte c9…ce = zones 1–6); installer manual (parameter table) 4.3.7 (zone 1) Relative humidity; claytonn73: zone4.humidity; 0 here (no humidity sensor in this zone); zone 4 is not used on this unit | `00` |
@@ -852,7 +852,7 @@ Not per zone: `6426` zone frost temperature (one ID for all zones, Sensys 4.0.3 
 
 ## Sensys HD (slave 15)
 
-4 IDs: 2 confirmed, 2 hypothesis.
+4 IDs: 3 confirmed, 1 hypothesis.
 
 ### Confirmed
 
@@ -860,12 +860,12 @@ Not per zone: `6426` zone frost temperature (one ID for all zones, Sensys 4.0.3 
 |---|---|---|---|---|---|
 | `1023` | Cooling mode activation | 1.8.0–1.8.4 |  |  | installer - do not change |
 | `7e2b` | DHW thermal cleanse start time 7e2b (Sensys 1.9.7) | 1.9.7 |  |  | user |
+| `489d` | Room relative humidity (first byte, %) |  |  | Two bytes: the first is the relative humidity in % measured by the Sensys (the energy manager broadcasts the s… | read-only |
 
 ### Hypotheses
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `489d` | Room relative humidity? (first byte, %) | 16.–17.12.2026: 289–295, slowly varying; 20.–27.12.2026: 289–297, its low byte is always the energy manager's c9c1; not the room temperature (rooms 22.8–23.2 °C while it moved by 0.5) \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): its Sensys (master address 70, zone 1 room unit) sends 316 while flow, return, buffer, DHW tank and room temperatures are all 11.5–14.0 °C, so it is not a temperature (not the Sensys internal one either); the energy manager's c9c1 there is 60, the low byte again \| 30.12.2026: read as two bytes, the first byte is the energy manager's c9c1 (zone 1 relative humidity per claytonn73 and the installer manual 4.3.7) and the second is always 01: 0x21–0x29 = 33–41 % here, 0x3c = 60 % on the unheated 3-zone Nimbus Compact | `2601 2501 2701 2401 2801 2301` |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `02` |
 
 ## Unknown slave fc (asked for by Sensys, never answers)
