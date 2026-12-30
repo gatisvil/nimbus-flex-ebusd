@@ -1,6 +1,6 @@
 # BridgeNet protocol notes – Ariston Nimbus Flex 80 S NET R32
 
-These are notes from passive logging since 15.11.2026 (updated 29.12.2026) on one installation. The unit has:
+These are notes from passive logging since 15.11.2026 (updated 30.12.2026) on one installation. The unit has:
 - Sensys HD built in, Ariston Wi-Fi gateway (FW 104.115.28B);
 - 561 l buffer, separate 200 l DHW tank, underfloor heating through Wavin Sentio (TA input);
 - zone 1 only.
@@ -207,11 +207,13 @@ Last byte: `01` here (winter), also from the gateway. koszoaron's capture (Octob
 
 ## `2004` – error broadcast
 
-Sent to `fe` by the device that has the error (`03` = heat pump, `13` = energy manager). Nimbus format:
+Sent to `fe` by the device that has the error. Here only the heat pump (`03`) has sent it so far: 931 on 18.11. and 08.12.2026 (archive from 15.11.2026). Format with a 2-byte code:
 
 ```
-ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] [device]
+03 fe 2004 06 ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] 1e
 ```
+
+The last byte is the sender's slave address as announced with `203b` (`03` → `1e`). It is not the master address + 5: `08` is not used on this bus. The cleared frame has the same length.
 
 | Code bytes | Error |
 |---|---|
@@ -221,21 +223,26 @@ ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] [device]
 | `0801` | 926 |
 | `081c` | 2P3 |
 
-Some errors use a 1-byte form instead: `a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938.
+1-byte codes (`a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938) are known from the energy manager's `2002` history; no 1-byte broadcast has been seen here yet. lvitya586/NetBridge describes that form from a Chaffoteaux boiler in its [2002/2004 reference](https://github.com/lvitya586/NetBridge/blob/master/docs/protocol/2002-2004.md): `[code] [flags] 00 …`, with `02` in the flag byte while the error is active. In the 2-byte form above, the flag is the third byte and the second byte stays `00`.
 
-An active error is repeated about every 10 s; the "cleared" frame is repeated for about 7 minutes. Example from this unit, 08.12.2026: 931 active 05:55:06, cleared 05:57:07 (121 s). The standard `ariston.csv` 2004 line decodes only the 1-byte form; `decoder/bn.py` handles both and publishes `nimbus_bn/casted_error`.
+Timing: the active frame repeats every 10 s while the error lasts. The cleared frame repeats every 10 s for 2 minutes, then every 2 minutes until about an hour after clearing (40–41 frames). Example, 08.12.2026: 931 active 05:55:06, cleared 05:57:07 (121 s), last cleared frame 06:55:59. The standard `ariston.csv` 2004 line decodes only the 1-byte form; `decoder/bn.py` handles both and publishes `nimbus_bn/casted_error`.
 
 
 ## `2002` – error history
 
-Read with `2002 03 04 [slot] 00` (slots 0–9) from the heat pump `1e` or the energy manager `18`. Reply, 11 bytes: `ff 00 [code, 2 bytes LE] [YY MM DD hh mm] 00 15`. `ff ff ff ff ff` = no date stored.
+Read with `2002 03 04 [slot] 00` (slots 0–9) from the heat pump `1e` or the energy manager `18`. Sensys sends the same requests when its error history menu is open (all ten slots in a row). Slot 0 is the newest entry: each new error moves every entry down one slot, and slot 9 drops out.
+
+Reply, 11 bytes: `[code8] 00 [code16, 2 bytes LE] [YY MM DD hh mm] 00 [x]`. `ff` in the first byte means the 16-bit code is used; with a 1-byte code, code16 is `0000`. `ff ff ff ff ff` = no date stored. The last byte is constant per device (`15` from `1e`, `0e` from `18`); its meaning is unknown.
 
 ```
 311e2002 03 04 01 00 -> 0b ff 00 0808 1a 0b 12 02 39 00 15     931, 26-11-18 02:57
 311e2002 03 04 02 00 -> 0b ff 00 eb07 ff ff ff ff ff 00 15     9E4, no date
+31182002 03 04 01 00 -> 0b 9e 00 0000 19 0c 0f 0e 11 00 0e     923, 25-12-15 14:17
 ```
 
-*Observed:* the 9E4 entries never carry a date, like slot 0 on the Compact M 70M. `2002 03 00 00 00` returns the board version instead. Polled by `ebusd/nimbus_local.csv` (`error_hist_*`).
+The 16-bit codes are the same bytes as in the `2004` broadcast. The stored time of both 931 events (02:57, 05:56) falls inside the active period seen on the bus.
+
+*Observed:* the 9E4 entries never carry a date, like slot 0 on the Compact M 70M. Other first bytes: `2002 03 00 00 00` returns a 16-byte record with the board version (read by Sensys, and by the gateway every ~25 min); `2002 03 0a 00 00` has been polled by the gateway every ~11 min since 14.12.2026 and has always had an empty reply; `2002 03 08 01 00` (read by Sensys) returns a 14-byte record, not decoded. Polled by `ebusd/nimbus_local.csv` (`error_hist_*`).
 
 ## `2020` writes: broadcast (`fe`) or direct to the energy manager (`18`)
 
