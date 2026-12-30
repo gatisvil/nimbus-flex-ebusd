@@ -34,7 +34,7 @@ Room units (Sensys, Cube) take a fixed address for their zone. lvitya586/NetBrid
 | 5 | `31` / `36` | — | ebusd uses this address |
 | 6 | `71` / `76` | — | — |
 
-Every device announces its own slave address with `fe 203b` every 5 minutes (here too: `03` → `1e`, `10` → `15`, `13` → `18`, `7f` → `84`). Every room unit announces its zone with `fe 2073` every 60 s, broadcasts its zone's room temperature (`7118` / `7218` / `7318`, every 2 min) and zone flag (`0990` … `0e90`), and asks the energy manager for its zone's active level (`c294` / `c394`). For a zone without a room unit, the gateway sends `2073`, `0990` … `0e90` and `2038` instead: on the 3-zone Compact for zones 4–6, on this unit for all six, because the Sensys here sits at `10` without a zone. That is also why no room temperature is broadcast here. The Sensys of a Nimbus FS 80 S ([issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)) is at `70` as well.
+Every device announces its own slave address with `fe 203b` every 5 minutes (here too: `03` → `1e`, `10` → `15`, `13` → `18`, `7f` → `84`). Every room unit announces its zone with `fe 2073` every 60 s, broadcasts its zone's room temperature (`7118` / `7218` / `7318`, every 2 min) and zone flag (`0990` … `0e90`), and asks the energy manager for its zone's active level (`c294` / `c394`). For a zone without a room unit, the gateway sends `2073`, `0990` … `0e90` and `2038` instead: on the 3-zone Compact for zones 4–6, on this unit for all six, because the Sensys here sits at `10` without a zone. That is also why no room temperature is broadcast here. The Sensys of a Nimbus FS 80 S ([issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)) is at `70` as well. NetBridge's object model uses the same instance numbering: zone n sits either in the second byte (groups `71`–`76`, `79`–`7e`, `81`–`86`) or in the first byte (`0990`…, `0191`…, `c194`…, `6996`…, `6197`…), see its [2038 reference](https://github.com/lvitya586/NetBridge/blob/master/docs/protocol/2038.md).
 
 The ebusd default address `31` is the zone 5 room unit slot. Whether that matters is not known: here, reads of `1e` from `31` triggered re-initialisations and other reads from `31` did not (see [Polling safety](#polling-safety-reads-of-1e-that-trigger-a-bus-re-scan)). The ebusd of the 3-zone Compact only listened.
 
@@ -100,7 +100,7 @@ Example, 18.12.2026 06:14, Sensys 1.3.0 changed from 0 to 1: only `1488` (0 → 
 | `2070` | date/time (Sensys accepts it from the gateway `7f`, and from any master when Internet time is off; see below) |
 | `2071` | holiday |
 | `2073` | zone temperature override (temp, until time/date, zone); see below |
-| `2038` | per-zone records, meaning unknown (see below) |
+| `2038` | structural and role records (see below) |
 | `203a` / `203b` | heartbeat and bus scan from `00` / each device announces its own slave address every 5 min |
 
 ### First byte of a `2000` reply is a bitmask
@@ -267,18 +267,28 @@ When no override is active the frame is broadcast with zeros. On this unit it co
 
 On the 3-zone Compact each room unit sends the frame for its own zone every 60 s (Sensys `70` → zone 1, Cubes `f0` / `01` → zones 2 / 3), and the gateway only for zones 4–6. Here the Sensys (`10`) has no zone, so the gateway sends all six.
 
-## `2038` – per-zone records (meaning unknown)
+## `2038` – structural and role records
+
+lvitya586/NetBridge describes this frame in detail in its [2038 reference](https://github.com/lvitya586/NetBridge/blob/master/docs/protocol/2038.md):
 
 ```
-QQ fe 2038 05 [kind] [x] [n] [a] [b]
+QQ fe 2038 05 [D0 record class] [D1 family] [D2 index] [D3 D4 context]
 ```
 
-- Sensys: kind `01`, n runs through `01`–`10` (16 values) in turn; this unit's Sensys also sends `02 10 00 00 00`.
-- Gateway: kind `03`, x = `c8`, n = zone (`01`–`06` here).
-- On the 3-zone Compact: Sensys (`70`) `01 6e n 07 08`, Cubes `03 0f <zone> 07 08`, gateway `03 c8 <zone> 07 08` for zones 5 and 6. So kind `03` comes from whichever device stands for a zone, as with `2073`.
-- Here x is `64` from the Sensys and `a b` are always `00 00`; on the 3-zone Compact `6e` and `07 08`.
+- The role family of slot Zn is 100 + 10n in decimal: Z0 `64`, Z1 `6e`, Z2 `78`, Z3 `82`, Z4 `8c`, Z5 `96`, Z6 `a0`.
+- Class `03` carries a role index (zone n) in D2; class `02` has the sender's own master address in D1.
 
-lvitya586/NetBridge collects `2038` logs; the meaning is not known yet.
+What we see:
+
+| Sender | Frames | Reading |
+|---|---|---|
+| Sensys `10` (here) | `01 64 n 00 00` (n = `01`–`10` in turn), `02 10 00 00 00` | family `64` = Z0, no zone |
+| Gateway `7f` (here) | `03 c8 n 00 00`, n = `01`–`06` | stands in for zones 1–6 |
+| Sensys `70` (3-zone Compact) | `01 6e n 07 08` | family `6e` = Z1 |
+| Cubes `f0` / `01` (3-zone Compact) | `03 0f 02 07 08` / `03 0f 03 07 08` | role index = own zone; family `0f` is not in NetBridge's table |
+| Gateway `7f` (3-zone Compact) | `03 c8 05 07 08`, `03 c8 06 07 08` | stands in for zones 4–6 |
+
+The context bytes are `00 00` here and `07 08` on the 3-zone Compact; what they mean is not known. NetBridge's own system sends the 16 indexed records with class `04`, both Nimbus Sensys with class `01`.
 
 ## `2071` – holiday
 
