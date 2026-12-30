@@ -37,8 +37,8 @@ r,heatpump,hp_defrost_hours,Heat pump defrost hours (47d1),7f,1e,2000,47d1,,s,IG
 # 32-bit counters (two registers), ÷360 assumed like the electric energy counters
 r,energymgr,cooling_electric_energy,Cooling electric energy total,,18,2000,56d957d9,,s,IGN:1,,,,energy,s,ULG,360,kWh,
 r,energymgr,counter_5cd9,Unknown 32-bit counter 5cd9+5dd9,,18,2000,5cd95dd9,,s,IGN:1,,,,value,s,ULG,360,,
-r,energymgr,counter_4ada,Unknown 32-bit counter 4ada+4bda,,18,2000,4ada4bda,,s,IGN:1,,,,value,s,ULG,360,,
-r,energymgr,counter_4cda,Unknown 32-bit counter 4cda+4dda,,18,2000,4cda4dda,,s,IGN:1,,,,value,s,ULG,360,,
+r,energymgr,counter_4ada,Backup heater energy space heating (4ada+4bda kWh),,18,2000,4ada4bda,,s,IGN:1,,,,value,s,ULG,360,,
+r,energymgr,counter_4cda,Backup heater energy DHW boost and thermal cleanse (4cda+4dda kWh),,18,2000,4cda4dda,,s,IGN:1,,,,value,s,ULG,360,,
 # --- Added 16.11.2026 evening: passive HA sensors (layouts verified on raw frames) ---
 b,energymgr,buffer_hysteresis,Buffer hysteresis 672e plus 682e 692e (rolling 2020 broadcast),13,fe,2020,672e,hysteresis,,SIN,10,°C,,,,IGN:2,,,,t682e,,SIN,10,°C,,,,IGN:2,,,,t692e,,SIN,10,°C,
 r,energymgr,hp_mode_hours,HP hours cooling heating DHW (54d1 55d1 56d1),,18,2000,54d155d156d1,,s,IGN:1,,,,cooling,s,UIN,,h,,heating,s,UIN,,h,,dhw,s,UIN,,h,

@@ -210,6 +210,15 @@ ITEMS: list[Item] = [
          device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1),
     Item("cooling_electric_energy", "Cooling electric energy", (("e", "energymgr/cooling_electric_energy", "energy"),),
          device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1, enabled=False),
+    # The energy manager's own counters of the electric backup heater (4ada+4bda, 4cda+4dda, kWh = raw / 360).
+    # Not part of the electric energy counters above (outdoor unit only). The DHW one also counts boost and
+    # thermal cleanse. ebusd gets a new value when Sensys reads them, about every 2 h.
+    Item("backup_heater_energy_heating", "Backup heater energy, heating",
+         (("e", "energymgr/counter_4ada", "value"),),
+         device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1, icon="mdi:radiator"),
+    Item("backup_heater_energy_dhw", "Backup heater energy, DHW",
+         (("e", "energymgr/counter_4cda", "value"),),
+         device_class="energy", unit="kWh", state_class=TOTAL_INC, precision=1, icon="mdi:water-boiler"),
     Item("heating_hours", "Heating hours", (("e", "energymgr/hp_mode_hours", "heating"),),
          device_class="duration", unit="h", state_class=TOTAL_INC, diagnostic=True),
     Item("dhw_hours", "DHW hours", (("e", "energymgr/hp_mode_hours", "dhw"),),
@@ -326,10 +335,6 @@ ITEMS: list[Item] = [
     # ------------------------------------------------------- unknown / not fully decoded
     Item("probe_6213", "Probe 6213 (unconfirmed)", (("e", "energymgr/probe_6213", "temp"),),
          device_class=T, unit=C, state_class=MEAS, precision=1, diagnostic=True, enabled=False),
-    Item("counter_4ada", "Counter 4ada (unconfirmed)", (("e", "energymgr/counter_4ada", "value"),),
-         state_class=MEAS, diagnostic=True, enabled=False),
-    Item("counter_4cda", "Counter 4cda (unconfirmed)", (("e", "energymgr/counter_4cda", "value"),),
-         state_class=MEAS, diagnostic=True, enabled=False),
     Item("value_4bfd", "4bfd heat sources (unconfirmed)", (("b", "hp_state", "v_4bfd"),),
          diagnostic=True, enabled=False),
 

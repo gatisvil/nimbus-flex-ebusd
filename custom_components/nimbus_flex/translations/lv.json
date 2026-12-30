@@ -16,7 +16,7 @@
           "decoder_prefix": "decoder/bn.py tēmas prefikss, parasti nimbus_bn.",
           "zones": "Zonu vienības tiek izveidotas tikai zonām līdz šim numuram.",
           "enable_writes": "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
-          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
+          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par divām minūtēm vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
         }
       }
     },
@@ -44,7 +44,7 @@
           "decoder_prefix": "decoder/bn.py tēmas prefikss, parasti nimbus_bn.",
           "zones": "Zonu vienības tiek izveidotas tikai zonām līdz šim numuram.",
           "enable_writes": "Pievieno vadīklas, kas maina siltumsūkņa iestatījumus (mērķa temperatūras, režīmus, kluso režīmu, atvaļinājumu). Pēc noklusējuma izslēgts. Katru iestatījumu var ierakstīt ne vairāk kā 12 reizes stundā.",
-          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par minūti vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
+          "clock_sync": "Ja rakstīšana atļauta, plkst. 03:00 nosūta Home Assistant laiku uz Sensys, ja tas atšķiras par divām minūtēm vai vairāk. Sensys izvēlnē 19.0.3 jābūt izslēgtam interneta laikam. Vispirms izslēdz veco pulksteņa sinhronizācijas automatizāciju."
         }
       }
     },
@@ -362,6 +362,12 @@
       "cooling_electric_energy": {
         "name": "Dzesēšanas elektroenerģija"
       },
+      "backup_heater_energy_heating": {
+        "name": "Rezerves sildītāja enerģija, apkure"
+      },
+      "backup_heater_energy_dhw": {
+        "name": "Rezerves sildītāja enerģija, KŪ"
+      },
       "heating_hours": {
         "name": "Apkures stundas"
       },
@@ -534,12 +540,6 @@
       },
       "probe_6213": {
         "name": "Devējs 6213 (neapstiprināts)"
-      },
-      "counter_4ada": {
-        "name": "Skaitītājs 4ada (neapstiprināts)"
-      },
-      "counter_4cda": {
-        "name": "Skaitītājs 4cda (neapstiprināts)"
       },
       "value_4bfd": {
         "name": "4bfd siltuma avoti (neapstiprināts)"
