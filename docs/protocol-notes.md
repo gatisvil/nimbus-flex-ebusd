@@ -64,6 +64,7 @@ Known groups (D/G as the second byte):
 |---|---|
 | `71`–`76` | zone 1–6 values |
 | `79`–`7e` | zone 1–6 settings |
+| `81`–`86` | zone 1–6 settings (ranges, on/off) |
 | `10` | heat pump temperatures |
 | `4f` | heat pump unit sensors |
 | `26` | DHW temperatures and thresholds |
@@ -71,7 +72,7 @@ Known groups (D/G as the second byte):
 | `d1` | hour counters |
 | `d9`, `da` | energy counters |
 
-The same parameter has the same O in every zone: `6271` / `6272` / `6273` are the comfort temperatures of zones 1 / 2 / 3. This is how the labels of the unused zone 5 and 6 IDs (`6a75`, `6176`, `6a76`, `c97e`) were corrected.
+The same parameter has the same O in every zone: `6271` / `6272` / `6273` are the comfort temperatures of zones 1 / 2 / 3, and `6274` … `6276` those of zones 4–6, which this unit does not use. Some families carry the zone in the first byte instead (`0191` … `0691`, `6197` … `6697`, `c194` … `c694`). The [zone families](registers.md#zone-families-energy-manager) table lists every family seen here; the zone 4–6 members were named from it (30.12.2026), checked against the defaults in the installer manual's parameter table and against claytonn73/ariston-nimbus-ebusd `zone1.csv` … `zone6.csv`.
 
 ## Finding the ID behind a menu setting without sending anything
 
