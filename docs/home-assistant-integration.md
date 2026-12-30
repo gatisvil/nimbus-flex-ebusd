@@ -49,7 +49,7 @@ up as unavailable entities.
 | Group | Examples |
 |---|---|
 | Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error, last inverter error code |
-| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only, cooling), eBUS signal and ebusd uptime (diagnostic) |
+| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, Sensys relative humidity, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only, cooling), eBUS signal and ebusd uptime (diagnostic) |
 | Gateway | Wi-Fi on/off and state, Internet time, Internet outdoor temperature |
 | Energy | heating, DHW and cooling electric energy, backup heater energy for heating and DHW (kWh, `total_increasing`, usable in the Energy dashboard) |
 | Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
@@ -82,6 +82,10 @@ Things to know:
   heater energy shows up in the hour of that read. Version 0.5.5 replaces the disabled
   entities *Counter 4ada (unconfirmed)* and *Counter 4cda (unconfirmed)*; Home Assistant
   then lists those as no longer provided, and you can delete them.
+- *Sensys relative humidity* is the humidity measured by the Sensys room unit (energy
+  manager broadcast `c9c1`). It comes from the decoder, which publishes it only if your
+  `decoder/catalog.json` has `c9c1` with `"ha": true` (the repository's catalogue has it
+  from 0.5.6). It reads a few points below other room humidity sensors.
 - *Schedule now* is worked out from the decoder's copy of the weekly program (day `0`
   is Sunday, 48 half-hour slots) and the Home Assistant clock, and is re-checked on
   every full and half hour. If the Sensys clock is far off, the energy manager may

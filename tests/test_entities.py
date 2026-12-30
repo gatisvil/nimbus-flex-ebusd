@@ -99,6 +99,16 @@ async def test_updates_and_unknown_values(hass: HomeAssistant, setup_entry, snap
     assert holiday.attributes["until"] == "x"
 
 
+async def test_sensys_humidity(hass: HomeAssistant, setup_entry) -> None:
+    async_fire_mqtt_message(hass, "nimbus_bn/c9c1", json.dumps({"v": 40, "raw": 40, "src": "13", "pb": "2010"}))
+    await hass.async_block_till_done()
+    humidity = _state(hass, setup_entry, "sensys_humidity")
+    assert humidity.state == "40"
+    assert humidity.attributes["device_class"] == "humidity"
+    assert humidity.attributes["unit_of_measurement"] == "%"
+    assert humidity.attributes["state_class"] == "measurement"
+
+
 async def test_second_source_does_not_blank(hass: HomeAssistant, setup_entry) -> None:
     async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_tank_temp", json.dumps({"temp": {"value": 44.7}}))
     async_fire_mqtt_message(hass, "ebusd/energymgr/dhw_store_temp", json.dumps({"0": {"name": "", "value": None}}))

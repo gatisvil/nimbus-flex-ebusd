@@ -140,6 +140,7 @@ LV = {
     "Buffer upper temperature": "Bufera augšas temperatūra",
     "Buffer lower temperature": "Bufera apakšas temperatūra",
     "Heating circuit pressure": "Apkures loka spiediens",
+    "Sensys relative humidity": "Sensys relatīvais mitrums",
     "Heating electric energy": "Apkures elektroenerģija",
     "DHW electric energy": "KŪ elektroenerģija",
     "Cooling electric energy": "Dzesēšanas elektroenerģija",

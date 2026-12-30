@@ -353,6 +353,9 @@
       "ch_pressure": {
         "name": "Heating circuit pressure"
       },
+      "sensys_humidity": {
+        "name": "Sensys relative humidity"
+      },
       "ch_electric_energy": {
         "name": "Heating electric energy"
       },

@@ -353,6 +353,9 @@
       "ch_pressure": {
         "name": "Apkures loka spiediens"
       },
+      "sensys_humidity": {
+        "name": "Sensys relatīvais mitrums"
+      },
       "ch_electric_energy": {
         "name": "Apkures elektroenerģija"
       },

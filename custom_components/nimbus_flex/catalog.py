@@ -202,6 +202,10 @@ ITEMS: list[Item] = [
          device_class=T, unit=C, state_class=MEAS, precision=1),
     Item("ch_pressure", "Heating circuit pressure", (("e", "energymgr/ch_pressure", "pressure"),),
          device_class="pressure", unit="bar", state_class=MEAS, precision=1),
+    # Relative humidity measured by the Sensys room unit: the energy manager broadcast c9c1 (zone 1), published by
+    # the decoder when decoder/catalog.json has c9c1. Reads a few points below other room sensors.
+    Item("sensys_humidity", "Sensys relative humidity", (("b", "c9c1", "v"),),
+         device_class="humidity", unit="%", state_class=MEAS, precision=0),
 
     # ------------------------------------------------------- energy manager: energy and hours
     Item("ch_electric_energy", "Heating electric energy", (("e", "energymgr/ch_electric_energy", "energy"),),

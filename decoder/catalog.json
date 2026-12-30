@@ -893,5 +893,16 @@
    "1": "partial",
    "2": "full"
   }
+ },
+ "c9c1": {
+  "key": "z1_humidity",
+  "name": "Sensys relative humidity",
+  "desc": "Relative humidity in % measured by the Sensys room unit (zone 1). The energy manager broadcasts it as c9c1; the Sensys broadcast 489d carries the same value in its first byte. Reads a few points below other room sensors.",
+  "sensys": "4.3.7",
+  "writable": "no (measured)",
+  "ha": true,
+  "signed": false,
+  "unit": "%",
+  "icon": "mdi:water-percent"
  }
 }
