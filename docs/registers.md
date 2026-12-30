@@ -1,6 +1,6 @@
 # Register reference – Ariston Nimbus Flex 80 S NET R32
 
-Every register ID seen on this installation's eBUS (BridgeNet), with what is known about it and how sure we are. The list and the bus statistics cover 2026-11-15 to 2026-12-09; the meanings and evidence are updated to 2026-12-28.
+Every register ID seen on this installation's eBUS (BridgeNet), with what is known about it and how sure we are. The list and the bus statistics cover 2026-11-15 to 2026-12-09; the meanings and evidence are updated to 2026-12-29.
 The full data, including bus statistics and cross-references, is in [`registers/registers.csv`](../registers/registers.csv); this page is a readable view of it.
 
 Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Light Gateway. Other Nimbus models share most IDs but not all values or ranges.
@@ -20,8 +20,8 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | Status | Count |
 |---|---|
 | confirmed | 245 |
-| hypothesis | 180 |
-| unknown | 279 |
+| hypothesis | 182 |
+| unknown | 277 |
 | unsupported | 7 |
 | artefact | 67 |
 | **total** | **778** |
@@ -49,10 +49,13 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | Frame | Meaning | Status |
 |---|---|---|
-| `fe 2004` | Error broadcast. `ff 00 [02 active / 00 resolved] [code] [device]`; 2-byte codes LE (e.g. `0808` = 931, `0807` = 910, `07eb` = 9E4, `0801` = 926, `081c` = 2P3), some 1-byte codes (`a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938). Active errors repeat about every 10 s, the "resolved" frame for about 7 min. See [error-codes.md](error-codes.md). | confirmed |
+| `fe 2004` | Error broadcast. `ff 00 [02 active / 00 resolved] [code] [sender's slave address]`, seen here only from the heat pump (`03`, last byte `1e`); 2-byte codes LE (e.g. `0808` = 931, `0807` = 910, `07eb` = 9E4, `0801` = 926, `081c` = 2P3). 1-byte codes (`a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938) are known from the `2002` history. Active errors repeat every 10 s; the "resolved" frame every 10 s for 2 min, then every 2 min for about an hour. See [protocol notes](protocol-notes.md#2004--error-broadcast) and [error-codes.md](error-codes.md). | confirmed |
 | `fe 2070` | Clock. `07 [min] [hour] [day] [month] [weekday, Mon=1 … Sat=6, Sun=0] [yy] [flag]`, no seconds. Sensys adopts it from the gateway (`7f`). From ebusd (`31`) it was accepted on 11.12.2026 with Internet time (19.0.3, gateway `1421`) off, but since about 15.12 Sensys drops it again within a second, cause unknown; see [protocol-notes](protocol-notes.md#2070--date-and-time-sensys). Last byte: `01` here in winter, `11` seen elsewhere in October → bit 4 is probably DST. | confirmed (flag byte: hypothesis) |
-| `2002` | Error history and software version (`03 04 nn` = history entries, `03 00 00 00` = version). | partly decoded |
+| `2002` | Error history and software version (`03 04 nn 00` = history entry nn, 0 = newest; `03 00 00 00` = version; `03 0a 00 00` from the gateway, always empty). See [protocol notes](protocol-notes.md#2002--error-history). | partly decoded |
 | `2050` / `2051` | Time programs heating / DHW. | partly decoded |
+| `fe 2073` | Zone override `[temp][until][zone]`, all zero when none. Sent by the room unit of each zone, or by the gateway for zones without one (here all six). See [protocol notes](protocol-notes.md#2073--zone-temperature-override). | partly decoded |
+| `fe 2038` | Structural and role records; the role family follows the zone slot. See [protocol notes](protocol-notes.md#2038--structural-and-role-records). | partly decoded |
+| `fe 203b` | Every device announces its own slave address every 5 minutes. | decoded |
 
 ## Heat pump / outdoor unit TDM (slave 1e)
 
@@ -130,7 +133,7 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 ## Energy manager / indoor unit (slave 18)
 
-619 IDs: 186 confirmed, 145 hypothesis, 226 unknown, 7 unsupported, 55 artefact.
+619 IDs: 186 confirmed, 147 hypothesis, 224 unknown, 7 unsupported, 55 artefact.
 
 ### Confirmed
 
@@ -427,9 +430,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `0491` | heat request z4 | named in: hesselonline, koszoaron | `00` |
 | `0591` | ign6 | value list from ysard (unchecked here) | `00` |
 | `0691` | heat request z6 | named in: claytonn73, hesselonline, koszoaron | `00` |
-| `c194` | Zone 1 active temperature level | koszoaron's value list (0 off, 1 time program, 2 manual) does not fit \| 28.12.2026: on a Nimbus FS 80 S (this repo's issue #23) 79 of 79 samples match the zone 1 room setpoint 6996 (0 with 5 °C frost protection, 1 with 10 °C reduced, 2 with 27 °C comfort), while c294–c694 stayed 2. Here: always 2 while 6996 is at the comfort setpoint 17.0 °C, and 0 only when the whole system was switched off (18.–20.11.2026, together with c294–c694); 1 never seen here | `02 00` |
-| `c294` | Zone 2 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 2 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
-| `c394` | Zone 3 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 3 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
+| `c194` | Zone 1 active temperature level | koszoaron's value list (0 off, 1 time program, 2 manual) does not fit \| 28.12.2026: on a Nimbus FS 80 S (this repo's issue #23) 79 of 79 samples match the zone 1 room setpoint 6996 (0 with 5 °C frost protection, 1 with 10 °C reduced, 2 with 27 °C comfort), while c294–c694 stayed 2. Here: always 2 while 6996 is at the comfort setpoint 17.0 °C, and 0 only when the whole system was switched off (18.–20.11.2026, together with c294–c694); 1 never seen here \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): 0 there, like c294–c594, while that system was in holiday mode (2071 away until 19.03.2027) with all room setpoints 6996…6e96 at 5.0 °C | `02 00` |
+| `c294` | Zone 2 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 2 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): the zone 2 room unit (Cube at f0) asks the energy manager for c294 with a broadcast 2000 read every ~64 s and gets 0 (holiday mode); a room unit asking for its own zone's level fits the meaning | `02 00` |
+| `c394` | Zone 3 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 3 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): the zone 3 room unit (Cube at 01) asks the energy manager for c394 with a broadcast 2000 read every ~64 s and gets 0 (holiday mode) | `02 00` |
 | `c494` | Zone 4 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 4 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
 | `c594` | Zone 5 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 5 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
 | `c694` | Zone 6 active temperature level | also listed, unnamed, by koszoaron \| 28.12.2026: probably the zone 6 counterpart of c194 (zone 1 active level, see there): 2 here, and 0 together with c194 when the whole system was switched off (18.–20.11.2026); only zone 1 exists on this installation | `02 00` |
@@ -437,9 +440,11 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `6c96` | zone setpoints5 | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6d96` | zone setpoints2 | named in: claytonn73, koszoaron | `be00 3200 0000` |
 | `6e96` | z6 room setpoint | named in: claytonn73, koszoaron | `be00 3200 0000` |
-| `6497` | hot water target temp 2 | named in: koszoaron, ysard | `4402` |
-| `489d` | broadcast 489d | constant in the 15.11–09.12.2026 capture \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature | `003f` |
-| `c9c1` | Same value as Sensys 489d (low byte) | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified \| 20.–27.12.2026: always the low byte of the Sensys broadcast 489d (296 → 40), so both carry the same value; does not follow the house humidity sensors (40–48 %) \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches | `26 25 27` |
+| `6497` | Zone 4 current flow temperature target (zone not used) | named in: koszoaron, ysard \| 29.12.2026: same ID family as the confirmed zone flow targets 6197–6397 (type T3, O = 1…6, group 97); zones that are not set up show 58.0 °C, here zones 3–6 and on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) zones 4–6 (its zones 1–3 showed 35.0 °C); so the upstream name "hot water target temp 2" probably does not fit \| lvitya586/NetBridge 2038 reference (object model): 6197…6797 is one first-byte instance family with base 60, like 0990…0e90 (base 08) and c194…c794 (base c0) | `4402` |
+| `6597` | Zone 5 current flow temperature target (zone not used) | also listed, unnamed, by koszoaron \| 29.12.2026: same ID family as the confirmed zone flow targets 6197–6397 (type T3, O = 1…6, group 97); zones that are not set up show 58.0 °C, here zones 3–6 and on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) zones 4–6 (its zones 1–3 showed 35.0 °C) \| lvitya586/NetBridge 2038 reference (object model): 6197…6797 is one first-byte instance family with base 60, like 0990…0e90 (base 08) and c194…c794 (base c0) | `4402` |
+| `6697` | Zone 6 current flow temperature target (zone not used) | also listed, unnamed, by koszoaron \| 29.12.2026: same ID family as the confirmed zone flow targets 6197–6397 (type T3, O = 1…6, group 97); zones that are not set up show 58.0 °C, here zones 3–6 and on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) zones 4–6 (its zones 1–3 showed 35.0 °C) \| lvitya586/NetBridge 2038 reference (object model): 6197…6797 is one first-byte instance family with base 60, like 0990…0e90 (base 08) and c194…c794 (base c0) | `4402` |
+| `489d` | broadcast 489d | constant in the 15.11–09.12.2026 capture \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature \| 29.12.2026: the same constant bytes 00 3f from the energy manager on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log) | `003f` |
+| `c9c1` | Same value as Sensys 489d (low byte) | 16.–17.12.2026: 33–39, slowly varying; weak correlation only (r = −0.60 with the flow setpoint), so "humidity" is not verified \| 20.–27.12.2026: always the low byte of the Sensys broadcast 489d (296 → 40), so both carry the same value; does not follow the house humidity sensors (40–48 %) \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches \| 29.12.2026: also on a 3-zone Nimbus Compact (lvitya586/NetBridge issue #1 log): 60 = low byte of its Sensys 489d (316), so three installations match | `26 25 27` |
 | `cac1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `cbc1` | humidity | named in: claytonn73, koszoaron | `00` |
 | `4bd1` | hours burner on CH | named in: claytonn73, koszoaron, wrongisthenewright, ysard | – |
@@ -675,8 +680,6 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `dc95` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `dd95` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `de95` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
-| `6597` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 4402. | 580 (58.0) |
-| `6697` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 4402. | 580 (58.0) |
 | `cf9c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value 00. | 0 |
 | `da9c` | unknown | Broadcast (2010); frames sent by energy manager (13); constant raw value a0. | 160 |
 | `fda5` | unknown | Requested, never answered; frames sent by Sensys (10). | – |
@@ -740,17 +743,17 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
 | `d140` | Configuration change counter | same value on this device over the whole capture; read first in most multi-reads (all upstream configs treat it as a co… | `01 08` |
-| `0990` | z1 override active | confirmed on another Nimbus installation (koszoaron); not verified here | `00` |
-| `0a90` | – | named in: claytonn73, koszoaron | `00 93` |
-| `0b90` | – | named in: claytonn73, koszoaron | `00 85` |
-| `0c90` | – | named in: claytonn73, koszoaron | `00 e7` |
-| `0d90` | – | named in: claytonn73, koszoaron | `00` |
-| `0e90` | – | named in: claytonn73, koszoaron | `00 cb` |
+| `0990` | z1 override active | confirmed on another Nimbus installation (koszoaron); not verified here \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): broadcast with 2020 by the zone 1 room unit (Sensys at 70); 0a90 and 0b90 come from the Cubes of zones 2 and 3, 0c90–0e90 from the gateway; always 0 there. The zone is in the O part of the ID (09…0e), as in the room setpoints 6996…6e96. Here the gateway sends all six because the Sensys (10) has no zone | `00` |
+| `0a90` | Zone 2 counterpart of 0990 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the zone 2 Cube (master address f0), 0 | `00 93` |
+| `0b90` | Zone 3 counterpart of 0990 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the zone 3 Cube (master address 01), 0 | `00 85` |
+| `0c90` | Zone 4 counterpart of 0990 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the gateway (no room unit for zone 4), 0 | `00 e7` |
+| `0d90` | Zone 5 counterpart of 0990 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the gateway (no room unit for zone 5), 0 | `00` |
+| `0e90` | Zone 6 counterpart of 0990 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the gateway (no room unit for zone 6), 0 | `00 cb` |
 | `9a92` | – | our register catalogue: candidate, not verified | – |
 | `c8cc` | – | our register catalogue: candidate, not verified | – |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `04` |
-| `cff9` | broadcast cff9 | named in: claytonn73, koszoaron | `4b` |
-| `d3f9` | broadcast d3f9 | named in: claytonn73, koszoaron | `02 00 f9` |
+| `cff9` | broadcast cff9 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the Sensys at 70 (zone 1 room unit) instead of the gateway, value 101 (here 75), every ~25 s | `4b` |
+| `d3f9` | broadcast d3f9 | named in: claytonn73, koszoaron \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): sent by the Sensys at 70 (zone 1 room unit) instead of the gateway, value 2, every 10 s | `02 00 f9` |
 
 ### Unknown and unsupported
 
@@ -787,12 +790,14 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying; 20.–27.12.2026: 289–297, its low byte is always the energy manager's c9c1; not the room temperature (rooms 22.8–23.2 °C while it moved by 0.5) \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches | `2601 2501 2701` |
+| `489d` | broadcast 489d | 16.–17.12.2026: 289–295, slowly varying; 20.–27.12.2026: 289–297, its low byte is always the energy manager's c9c1; not the room temperature (rooms 22.8–23.2 °C while it moved by 0.5) \| first byte 0x48 means an unsigned counter-type value (see "How an ID is built" in protocol-notes.md), so probably not a temperature \| 28.12.2026: the same on a Nimbus FS 80 S (this repo's issue #23): Sensys 489d 298–305, c9c1 40–49, 48 of 50 pairs are exact low-byte matches \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): its Sensys (master address 70, zone 1 room unit) sends 316 while flow, return, buffer, DHW tank and room temperatures are all 11.5–14.0 °C, so it is not a temperature (not the Sensys internal one either); the energy manager's c9c1 there is 60, the low byte again | `2601 2501 2701` |
 | `c0f2` | unknown s2l c0f2 | named in: claytonn73, koszoaron | `02` |
 
 ## Unknown slave fc (asked for by Sensys, never answers)
 
 10 IDs: 4 confirmed, 6 hypothesis.
+
+On a 3-zone Nimbus Compact ([lvitya586/NetBridge issue #1](https://github.com/lvitya586/NetBridge/issues/1) log, 29.12.2026) slave `fc` is a real device: master `f7` announces `fc` with `203b` and broadcasts `1191`, `1291`, `1391` every ~5 s. What it is (a zone module?) is not known. This unit has no such device, so direct requests to `fc` get no reply.
 
 ### Confirmed
 
@@ -822,9 +827,9 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 
 | ID | Label | Basis | Seen here |
 |---|---|---|---|
-| `7118` | z1 room temp | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here | – |
-| `7218` | z2 room temp | named in: hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard | – |
-| `7318` | z3 room temp | named in: claytonn73, hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard | – |
+| `7118` | z1 room temp | menu number from koszoaron (other Nimbus unit) \| confirmed on another Nimbus installation (koszoaron); not verified here \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): broadcast with 2010 every 2 min by the zone 1 room unit (Sensys at master address 70), 14.0 °C in an unheated house (outdoor 12.8 °C) | – |
+| `7218` | z2 room temp | named in: hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): broadcast with 2010 every 2 min by the zone 2 room unit (Cube at master address f0), 12.5 °C | – |
+| `7318` | z3 room temp | named in: claytonn73, hesselonline, koszoaron, tweetgeek, wrongisthenewright, ysard \| 29.12.2026, 3-zone Nimbus Compact log (lvitya586/NetBridge issue #1): broadcast with 2010 every 2 min by the zone 3 room unit (Cube at master address 01), 12.5 °C | – |
 
 ### Unknown and unsupported
 
@@ -863,6 +868,20 @@ Equipment: Nimbus Flex 80 S NET R32 (single-phase outdoor unit), Sensys HD, Ligh
 | `05de` | unknown | Asked for with broadcast reads; frames sent by Light Gateway (7f). | – |
 | `20de` | unknown | Asked for with broadcast reads; frames sent by Light Gateway (7f). | – |
 | `6ef2` | unknown | Asked for with broadcast reads; frames sent by Light Gateway (7f). | – |
+
+## Seen only on another installation
+
+These IDs have not been seen on this bus, so they are not in `registers.csv` and not in the counts above. They were broadcast on the 3-zone Nimbus Compact 120 M NET R32 whose 10-minute log is in [lvitya586/NetBridge issue #1](https://github.com/lvitya586/NetBridge/issues/1) (see [room unit addresses](protocol-notes.md#room-unit-addresses-zones)). That system was in holiday mode during the log. Widths follow the [ID type rule](protocol-notes.md#how-an-id-is-built).
+
+| ID | Sent by | Value there | Note |
+|---|---|---|---|
+| `d92a` | energy manager | 1 | DHW group `2a` |
+| `7b71` … `7b76` | energy manager | 300 (30.0) each | zones 1–6 (groups `71`–`76`) |
+| `dc79` … `dc7e` | energy manager | 3 each | zone settings 1–6 (groups `79`–`7e`) |
+| `dd79` … `dd7e` | energy manager | 8 each | zone settings 1–6 |
+| `de79` … `de7e` | energy manager | 40 each | zone settings 1–6 |
+| `79c0`, `7ac0`, `7bc0` | energy manager | 50 (5.0) each | only the three zones in use; zone in O (`19`–`1b`) |
+| `1191`, `1291`, `1391` | device `f7` / `fc` | 0 each, every ~5 s | zones 1–3, next to the zone heat requests `0191` … `0691` |
 
 ## Decoder artefacts (not registers)
 

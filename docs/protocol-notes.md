@@ -1,6 +1,6 @@
 # BridgeNet protocol notes – Ariston Nimbus Flex 80 S NET R32
 
-These are notes from passive logging since 15.11.2026 (updated 23.12.2026) on one installation. The unit has:
+These are notes from passive logging since 15.11.2026 (updated 30.12.2026) on one installation. The unit has:
 - Sensys HD built in, Ariston Wi-Fi gateway (FW 104.115.28B);
 - 561 l buffer, separate 200 l DHW tank, underfloor heating through Wavin Sentio (TA input);
 - zone 1 only.
@@ -14,14 +14,31 @@ Values marked *observed* come from this unit only. Other firmware can differ; se
 | 10 / 15 | Sensys HD (system interface) |
 | 13 / 18 | Energy manager (indoor module PCB) |
 | — / 1e | Outdoor unit (TDM) |
-| 03 | TDM master side (bus scan answers with 1e) |
+| 03 | TDM master side (announces `1e` with `203b`) |
 | 7f / 84 | Ariston Wi-Fi gateway |
 | 31 / 36 | ebusd |
-| 00 | Bus scan (`203a`/`203b`), not a device |
+| 00 | `203a` every 10 s, and the bus scans of a re-initialisation; not a device |
+| f7 / fc | not on this unit; on the 3-zone Compact (below) a device that broadcasts `1191`–`1391`, maybe a zone module. Our Sensys sometimes asks `fc` and gets no reply |
 
-On another Nimbus (FS 80 S, [issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)) the Sensys uses master address `70`. lvitya586/NetBridge lists fixed controller slots `10`/`15`, `70`/`75`, `f0`/`f5`, `01`/`06`, `11`/`16`, `31`/`36` and `71`/`76`; the `31` of our ebusd is one of them, and whether that matters is not known.
+### Room unit addresses (zones)
 
-Do not use 7f or 10 as the ebusd master address.
+Room units (Sensys, Cube) take a fixed address for their zone. lvitya586/NetBridge lists these slots, and a 10-minute log from a Nimbus Compact 120 M NET R32 with Sensys HD, two Cubes and three zones (posted in [NetBridge issue #1](https://github.com/lvitya586/NetBridge/issues/1), 28.12.2026; called "the 3-zone Compact" below) shows them in use:
+
+| Zone | Master / slave | 3-zone Compact | This unit |
+|---|---|---|---|
+| none (system interface) | `10` / `15` | — | Sensys |
+| 1 | `70` / `75` | Sensys | — (the gateway stands in) |
+| 2 | `f0` / `f5` | Cube | — |
+| 3 | `01` / `06` | Cube | — |
+| 4 | `11` / `16` | — (the gateway stands in) | — |
+| 5 | `31` / `36` | — | ebusd uses this address |
+| 6 | `71` / `76` | — | — |
+
+Every device announces its own slave address with `fe 203b` every 5 minutes (here too: `03` → `1e`, `10` → `15`, `13` → `18`, `7f` → `84`). Every room unit announces its zone with `fe 2073` every 60 s, broadcasts its zone's room temperature (`7118` / `7218` / `7318`, every 2 min) and zone flag (`0990` … `0e90`), and asks the energy manager for its zone's active level (`c294` / `c394`). For a zone without a room unit, the gateway sends `2073`, `0990` … `0e90` and `2038` instead: on the 3-zone Compact for zones 4–6, on this unit for all six, because the Sensys here sits at `10` without a zone. That is also why no room temperature is broadcast here. The Sensys of a Nimbus FS 80 S ([issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)) is at `70` as well. NetBridge's object model uses the same instance numbering: zone n sits either in the second byte (groups `71`–`76`, `79`–`7e`, `81`–`86`) or in the first byte (`0990`…, `0191`…, `c194`…, `6996`…, `6197`…), see its [2038 reference](https://github.com/lvitya586/NetBridge/blob/master/docs/protocol/2038.md).
+
+The ebusd default address `31` is the zone 5 room unit slot. Whether that matters is not known: here, reads of `1e` from `31` triggered re-initialisations and other reads from `31` did not (see [Polling safety](#polling-safety-reads-of-1e-that-trigger-a-bus-re-scan)). The ebusd of the 3-zone Compact only listened.
+
+Do not use `7f` or `10` as the ebusd master address. When choosing a different one, avoid the room unit slots above as well.
 
 ## How an ID is built
 
@@ -83,7 +100,8 @@ Example, 18.12.2026 06:14, Sensys 1.3.0 changed from 0 to 1: only `1488` (0 → 
 | `2070` | date/time (Sensys accepts it from the gateway `7f`, and from any master when Internet time is off; see below) |
 | `2071` | holiday |
 | `2073` | zone temperature override (temp, until time/date, zone); see below |
-| `203a`/`203b` | bus scan / reply |
+| `2038` | structural and role records (see below) |
+| `203a` / `203b` | heartbeat and bus scan from `00` / each device announces its own slave address every 5 min |
 
 ### First byte of a `2000` reply is a bitmask
 
@@ -125,7 +143,11 @@ This is the byte that other configs skip with `IGN:1` / `IGN:2`. The repo owner 
 | 19:15 | 00 54 | 3 |
 | 20:15 | 00 00 | 0 |
 
-All other K are always `55 55` here: buffer and Z1 programs are comfort 24 h. **Open:** the meaning of the other K values, and of slot codes `10` / `11`.
+All other K are always `55 55` here: buffer and Z1 programs are comfort 24 h.
+
+On the 3-zone Compact (log 00:08–00:18) K `01`–`03` were `00 00` (not comfort) while all other K were `55 55`, and K `08` changed to `54 55` at 00:17 (DHW comfort ending at about 02:00). So K `01`–`03` are most likely the zone 1–3 heating programs. Its Sensys (`70`) sends the same 16 K values and the same S counter.
+
+**Open:** the meaning of the other K values, and of slot codes `10` / `11`.
 
 ## `2051` – weekly time program
 
@@ -185,11 +207,13 @@ Last byte: `01` here (winter), also from the gateway. koszoaron's capture (Octob
 
 ## `2004` – error broadcast
 
-Sent to `fe` by the device that has the error (`03` = heat pump, `13` = energy manager). Nimbus format:
+Sent to `fe` by the device that has the error. Here only the heat pump (`03`) has sent it so far: 931 on 18.11. and 08.12.2026 (archive from 15.11.2026). Format with a 2-byte code:
 
 ```
-ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] [device]
+03 fe 2004 06 ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] 1e
 ```
+
+The last byte is the sender's slave address as announced with `203b` (`03` → `1e`). It is not the master address + 5: `08` is not used on this bus. The cleared frame has the same length.
 
 | Code bytes | Error |
 |---|---|
@@ -199,21 +223,26 @@ ff 00 [02 = active / 00 = cleared] [code, 2 bytes LE] [device]
 | `0801` | 926 |
 | `081c` | 2P3 |
 
-Some errors use a 1-byte form instead: `a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938.
+1-byte codes (`a5` = 924, `9e` = 923, `74` = 970, `8e` = 2P7, `8f` = 938) are known from the energy manager's `2002` history; no 1-byte broadcast has been seen here yet. lvitya586/NetBridge describes that form from a Chaffoteaux boiler in its [2002/2004 reference](https://github.com/lvitya586/NetBridge/blob/master/docs/protocol/2002-2004.md): `[code] [flags] 00 …`, with `02` in the flag byte while the error is active. In the 2-byte form above, the flag is the third byte and the second byte stays `00`.
 
-An active error is repeated about every 10 s; the "cleared" frame is repeated for about 7 minutes. Example from this unit, 08.12.2026: 931 active 05:55:06, cleared 05:57:07 (121 s). The standard `ariston.csv` 2004 line decodes only the 1-byte form; `decoder/bn.py` handles both and publishes `nimbus_bn/casted_error`.
+Timing: the active frame repeats every 10 s while the error lasts. The cleared frame repeats every 10 s for 2 minutes, then every 2 minutes until about an hour after clearing (40–41 frames). Example, 08.12.2026: 931 active 05:55:06, cleared 05:57:07 (121 s), last cleared frame 06:55:59. The standard `ariston.csv` 2004 line decodes only the 1-byte form; `decoder/bn.py` handles both and publishes `nimbus_bn/casted_error`.
 
 
 ## `2002` – error history
 
-Read with `2002 03 04 [slot] 00` (slots 0–9) from the heat pump `1e` or the energy manager `18`. Reply, 11 bytes: `ff 00 [code, 2 bytes LE] [YY MM DD hh mm] 00 15`. `ff ff ff ff ff` = no date stored.
+Read with `2002 03 04 [slot] 00` (slots 0–9) from the heat pump `1e` or the energy manager `18`. Sensys sends the same requests when its error history menu is open (all ten slots in a row). Slot 0 is the newest entry: each new error moves every entry down one slot, and slot 9 drops out.
+
+Reply, 11 bytes: `[code8] 00 [code16, 2 bytes LE] [YY MM DD hh mm] 00 [x]`. `ff` in the first byte means the 16-bit code is used; with a 1-byte code, code16 is `0000`. `ff ff ff ff ff` = no date stored. The last byte is constant per device (`15` from `1e`, `0e` from `18`); its meaning is unknown.
 
 ```
 311e2002 03 04 01 00 -> 0b ff 00 0808 1a 0b 12 02 39 00 15     931, 26-11-18 02:57
 311e2002 03 04 02 00 -> 0b ff 00 eb07 ff ff ff ff ff 00 15     9E4, no date
+31182002 03 04 01 00 -> 0b 9e 00 0000 19 0c 0f 0e 11 00 0e     923, 25-12-15 14:17
 ```
 
-*Observed:* the 9E4 entries never carry a date, like slot 0 on the Compact M 70M. `2002 03 00 00 00` returns the board version instead. Polled by `ebusd/nimbus_local.csv` (`error_hist_*`).
+The 16-bit codes are the same bytes as in the `2004` broadcast. The stored time of both 931 events (02:57, 05:56) falls inside the active period seen on the bus.
+
+*Observed:* the 9E4 entries never carry a date, like slot 0 on the Compact M 70M. Other first bytes: `2002 03 00 00 00` returns a 16-byte record with the board version (read by Sensys, and by the gateway every ~25 min); `2002 03 0a 00 00` has been polled by the gateway every ~11 min since 14.12.2026 and has always had an empty reply; `2002 03 08 01 00` (read by Sensys) returns a 14-byte record, not decoded. Polled by `ebusd/nimbus_local.csv` (`error_hist_*`).
 
 ## `2020` writes: broadcast (`fe`) or direct to the energy manager (`18`)
 
@@ -242,6 +271,31 @@ fe 2073 09 [temp ×10 UCH] [time 3 B] [date 3 B] [zone 2 B]     e.g. d7 = 21.5 �
 ```
 
 When no override is active the frame is broadcast with zeros. On this unit it comes from the gateway (`7f fe 2073 09 00 000000 000000 00 0N`), and the last byte rotates 01 → 06 (~67 frames each per day), i.e. "no override" for zones 1–6 in turn. A real override frame has not been captured here yet.
+
+On the 3-zone Compact each room unit sends the frame for its own zone every 60 s (Sensys `70` → zone 1, Cubes `f0` / `01` → zones 2 / 3), and the gateway only for zones 4–6. Here the Sensys (`10`) has no zone, so the gateway sends all six.
+
+## `2038` – structural and role records
+
+lvitya586/NetBridge describes this frame in detail in its [2038 reference](https://github.com/lvitya586/NetBridge/blob/master/docs/protocol/2038.md):
+
+```
+QQ fe 2038 05 [D0 record class] [D1 family] [D2 index] [D3 D4 context]
+```
+
+- The role family of slot Zn is 100 + 10n in decimal: Z0 `64`, Z1 `6e`, Z2 `78`, Z3 `82`, Z4 `8c`, Z5 `96`, Z6 `a0`.
+- Class `03` carries a role index (zone n) in D2; class `02` has the sender's own master address in D1.
+
+What we see:
+
+| Sender | Frames | Reading |
+|---|---|---|
+| Sensys `10` (here) | `01 64 n 00 00` (n = `01`–`10` in turn), `02 10 00 00 00` | family `64` = Z0, no zone |
+| Gateway `7f` (here) | `03 c8 n 00 00`, n = `01`–`06` | stands in for zones 1–6 |
+| Sensys `70` (3-zone Compact) | `01 6e n 07 08` | family `6e` = Z1 |
+| Cubes `f0` / `01` (3-zone Compact) | `03 0f 02 07 08` / `03 0f 03 07 08` | role index = own zone; family `0f` is not in NetBridge's table |
+| Gateway `7f` (3-zone Compact) | `03 c8 05 07 08`, `03 c8 06 07 08` | stands in for zones 4–6 |
+
+The context bytes are `00 00` here and `07 08` on the 3-zone Compact; what they mean is not known. NetBridge's own system sends the 16 indexed records with class `04`, both Nimbus Sensys with class `01`.
 
 ## `2071` – holiday
 
@@ -309,6 +363,8 @@ The energy manager broadcasts both, about every 15 min and at each change, toget
 Broadcast by the energy manager (`2010`, 1 byte each): 0 = off / frost protection, 1 = reduced, 2 = comfort. On a Nimbus FS 80 S, `c194` matched the zone 1 room setpoint `6996` in 79 of 79 samples (5 / 10 / 27 °C there), while `c294`…`c694` stayed 2 ([issue #23](https://github.com/gatisvil/nimbus-flex-ebusd/issues/23)). The zone mode itself is `c679` (2 = heat, 3 = auto).
 
 *Observed (15.11.–09.12.2026):* `c194` is always 2 here, with `6996` at the comfort setpoint 17.0 °C. All six went to 0 together a few times on 18.–20.11., when the DHW and buffer targets also dropped to frost protection (whole system off).
+
+*3-zone Compact ([NetBridge issue #1](https://github.com/lvitya586/NetBridge/issues/1) log):* each Cube asks the energy manager for its own zone's level with a broadcast `2000` read every ~64 s (`f0` → `c294`, `01` → `c394`). All levels were 0 there and all room setpoints 5.0 °C, because that system was in holiday mode (`2071` away until 19.03.2027).
 
 *Observed (13.–15.12.2026):* `d99c` goes 2 → 1 at 22:01 and 1 → 2 at 06:01 every day, matching the buffer time program here (reduced 22:00–06:00). `649f` switches with it between the comfort and reduced buffer temperatures set in Sensys (36 / 33 °C). Same IDs and meaning on a Compact M 70M (BernardoTorio, #57).
 
@@ -404,7 +460,7 @@ Rules we follow now:
 | `7547` | system pressure ×0.1 bar | 12 |
 | `d140` | configuration change counter (each device) | 255 on 18 |
 | `0591` / `0691` | Z5 / Z6 heat request | 0 |
-| `2073` | zone override, broadcast by the gateway `7f` | all zero, last byte = zone 1–6 in rotation |
+| `2073` | zone override, broadcast by each zone's room unit; here by the gateway `7f` for all six zones | all zero, last byte = zone 1–6 in rotation |
 | `cc4b` (gateway 84) | connectivity status (Sensys 19.1.0; value list from the owner's manual): 0 off, 1 initialization, 2 idle, 3 access point initializing, 4 access point on, 5 station connecting, 6 station connected (Wi-Fi, no cloud), 7 station provisioning, 8 server connected (cloud), 9 Wi-Fi error | 8 with cloud, 6 with the cloud blocked |
 | `c89c` (gateway 84) | software upgrade status (Sensys 19.1.4) | 0 |
 | `4eda–51da`, `c74b` | not present on this unit: the energy manager answers with mask `00` | — |
@@ -415,3 +471,4 @@ Rules we follow now:
 - [wrongisthenewright/ebusd-configuration-ariston-bridgenet](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet): the base config. Issues #39 (Elco Aerotop Mono), #42 (Nimbus Plus 150 S, Nimbus M70), #57 (this unit).
 - [claytonn73/ariston-nimbus-ebusd](https://github.com/claytonn73/ariston-nimbus-ebusd): Nimbus Pocket M, many named IDs.
 - [ysard/ebusd_configuration_chaffoteaux_bridgenet](https://github.com/ysard/ebusd_configuration_chaffoteaux_bridgenet): timer program protocol.
+- [lvitya586/NetBridge](https://github.com/lvitya586/NetBridge): BridgeNet research on a CARES S boiler with Sensys HD (record width rule, room unit address slots). Its [issue #1](https://github.com/lvitya586/NetBridge/issues/1) has the 3-zone Compact log used above.
