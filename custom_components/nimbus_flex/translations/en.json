@@ -353,6 +353,9 @@
       "ch_pressure": {
         "name": "Heating circuit pressure"
       },
+      "sensys_humidity": {
+        "name": "Sensys relative humidity"
+      },
       "ch_electric_energy": {
         "name": "Heating electric energy"
       },
@@ -420,6 +423,15 @@
           "buffer_heating": "Buffer heating",
           "buffer_cooling": "Buffer cooling",
           "automatic_calibration": "Automatic calibration"
+        }
+      },
+      "backup_heater_stages": {
+        "name": "Backup heater stages running",
+        "state": {
+          "off": "Off",
+          "stage_1": "Stage 1",
+          "stage_2": "Stage 2",
+          "stages_1_2": "Stages 1 + 2"
         }
       },
       "dhw_valve": {
@@ -538,11 +550,11 @@
       "thermal_cleanse_temp": {
         "name": "Thermal cleanse temperature"
       },
+      "thermal_cleanse_max_duration": {
+        "name": "Thermal cleanse max duration"
+      },
       "probe_6213": {
         "name": "Probe 6213 (unconfirmed)"
-      },
-      "value_4bfd": {
-        "name": "4bfd heat sources (unconfirmed)"
       },
       "gateway_wifi_state": {
         "name": "Wi-Fi state"

@@ -202,6 +202,10 @@ ITEMS: list[Item] = [
          device_class=T, unit=C, state_class=MEAS, precision=1),
     Item("ch_pressure", "Heating circuit pressure", (("e", "energymgr/ch_pressure", "pressure"),),
          device_class="pressure", unit="bar", state_class=MEAS, precision=1),
+    # Relative humidity measured by the Sensys room unit: the energy manager broadcast c9c1 (zone 1), published by
+    # the decoder when decoder/catalog.json has c9c1. Reads a few points below other room sensors.
+    Item("sensys_humidity", "Sensys relative humidity", (("b", "c9c1", "v"),),
+         device_class="humidity", unit="%", state_class=MEAS, precision=0),
 
     # ------------------------------------------------------- energy manager: energy and hours
     Item("ch_electric_energy", "Heating electric energy", (("e", "energymgr/ch_electric_energy", "energy"),),
@@ -242,6 +246,11 @@ ITEMS: list[Item] = [
     Item("backup_heater1", "Backup heater 1",
          (("e", "energymgr/heater1_status", "status"), ("e", "energymgr/sensys_outputs", "backup_heater1_onoff")),
          platform="binary_sensor", device_class="heat", icon="mdi:radiator"),
+    # 4bfd, read by Sensys every ~10 s together with c94b: bit field of the running backup heater
+    # stages, bit 0 = stage 1, bit 2 = stage 2 (10 = off, 11 = stage 1, 15 = both on a Nimbus Flex 80 S)
+    Item("backup_heater_stages", "Backup heater stages running", (("b", "hp_state", "v_4bfd"),),
+         device_class="enum", enum={"10": "off", "11": "stage_1", "14": "stage_2", "15": "stages_1_2"},
+         icon="mdi:radiator", attrs=(("v_4bfd", "raw_value"),)),
     Item("tank_heater", "DHW tank heater", (("e", "energymgr/sensys_outputs", "tank_heater_onoff"),),
          platform="binary_sensor", device_class="heat", icon="mdi:water-boiler"),
     Item("main_pump", "Primary pump", (("e", "energymgr/sensys_hydraulics", "main_pump_onoff"),),
@@ -331,12 +340,12 @@ ITEMS: list[Item] = [
          icon="mdi:clock-outline", diagnostic=True),
     Item("thermal_cleanse_temp", "Thermal cleanse temperature", (("b", "7d26", "v"),),
          device_class=T, unit=C, precision=1, diagnostic=True),
+    Item("thermal_cleanse_max_duration", "Thermal cleanse max duration", (("b", "ca2a", "v"),),
+         device_class="duration", unit="h", diagnostic=True, icon="mdi:timer-sand"),
 
     # ------------------------------------------------------- unknown / not fully decoded
     Item("probe_6213", "Probe 6213 (unconfirmed)", (("e", "energymgr/probe_6213", "temp"),),
          device_class=T, unit=C, state_class=MEAS, precision=1, diagnostic=True, enabled=False),
-    Item("value_4bfd", "4bfd heat sources (unconfirmed)", (("b", "hp_state", "v_4bfd"),),
-         diagnostic=True, enabled=False),
 
     # ------------------------------------------------------- gateway
     Item("gateway_wifi_state", "Wi-Fi state", (("e", "gateway/gateway_wifi_state", "0"),),

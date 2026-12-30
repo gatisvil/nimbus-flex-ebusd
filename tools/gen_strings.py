@@ -28,6 +28,7 @@ OPTION_LABELS = {
     "pv": "PV", "buffer_heating_dhw": "Buffer heating + DHW", "buffer_cooling_dhw": "Buffer cooling + DHW",
     "heating_temp_reached": "Heating temperature reached", "pv_charge_request": "PV charge request",
     "defrost_17": "Defrost (17)", "overtemp_protection": "Overtemperature protection",
+    "stages_1_2": "Stages 1 + 2",
 }
 
 

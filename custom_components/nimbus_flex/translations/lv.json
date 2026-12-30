@@ -353,6 +353,9 @@
       "ch_pressure": {
         "name": "Apkures loka spiediens"
       },
+      "sensys_humidity": {
+        "name": "Sensys relatīvais mitrums"
+      },
       "ch_electric_energy": {
         "name": "Apkures elektroenerģija"
       },
@@ -420,6 +423,15 @@
           "buffer_heating": "Bufera sildīšana",
           "buffer_cooling": "Bufera dzesēšana",
           "automatic_calibration": "Automātiskā kalibrēšana"
+        }
+      },
+      "backup_heater_stages": {
+        "name": "Rezerves sildītāja ieslēgtās pakāpes",
+        "state": {
+          "off": "Izslēgts",
+          "stage_1": "1. pakāpe",
+          "stage_2": "2. pakāpe",
+          "stages_1_2": "1. un 2. pakāpe"
         }
       },
       "dhw_valve": {
@@ -538,11 +550,11 @@
       "thermal_cleanse_temp": {
         "name": "KŪ termiskās tīrīšanas temperatūra"
       },
+      "thermal_cleanse_max_duration": {
+        "name": "KŪ termiskās tīrīšanas maks. ilgums"
+      },
       "probe_6213": {
         "name": "Devējs 6213 (neapstiprināts)"
-      },
-      "value_4bfd": {
-        "name": "4bfd siltuma avoti (neapstiprināts)"
       },
       "gateway_wifi_state": {
         "name": "Wi-Fi stāvoklis"

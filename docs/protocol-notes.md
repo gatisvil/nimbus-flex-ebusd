@@ -56,7 +56,7 @@ The two bytes of an ID are not arbitrary. The scheme comes from an Italian thesi
 | 4, 5, 7 | `80`–`bf`, `e0`–`ff` | – | never answered here | 23 |
 | 6 | `c0`–`df` | 1 byte | enums and settings | 257 |
 
-So the type and width of an unknown ID are known before its meaning. For example, `489d` is T2, an unsigned value, and is probably not a temperature. There are exceptions in use: the `[minute][hour]` times `692b`, `6a2b` and `7e2b` are T3.
+So the type and width of an unknown ID are known before its meaning. For example, `489d` is T2, an unsigned value, and turned out not to be a temperature: its first byte is the Sensys relative humidity. There are exceptions in use: the `[minute][hour]` times `692b`, `6a2b` and `7e2b` are T3.
 
 Known groups (D/G as the second byte):
 

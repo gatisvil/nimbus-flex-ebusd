@@ -132,7 +132,7 @@
   "desc": "Controller type for zone 1 (0..2). Meaning still to be confirmed.",
   "sensys": "4.8.3",
   "writable": "yes, installer - do not change",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "icon": "mdi:cog"
  },
@@ -142,7 +142,7 @@
   "desc": "Whether zone 1 switches heating on by itself based on outdoor temperature (0/1).",
   "sensys": "4.1.0",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "enum": {
    "0": "off",
@@ -156,7 +156,7 @@
   "desc": "Outdoor temperature below which zone 1 starts heating automatically.",
   "sensys": "4.1.1",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "unit": "°C",
   "scale": 10
@@ -167,7 +167,7 @@
   "desc": "How long the threshold must be crossed before zone 1 switches.",
   "sensys": "4.1.2",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "unit": "min"
  },
@@ -191,7 +191,7 @@
   "desc": "Whether zone 1 lowers its flow quickly at night (0/1).",
   "sensys": "4.2.8",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "enum": {
    "0": "off",
@@ -369,7 +369,7 @@
   "desc": "Controller type for zone 2 (0..2). Meaning still to be confirmed.",
   "sensys": "5.8.3",
   "writable": "yes, installer - do not change",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "icon": "mdi:cog"
  },
@@ -379,7 +379,7 @@
   "desc": "Whether zone 2 switches heating on by itself based on outdoor temperature (0/1).",
   "sensys": "5.1.0",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "enum": {
    "0": "off",
@@ -393,7 +393,7 @@
   "desc": "Outdoor temperature below which zone 2 starts heating automatically.",
   "sensys": "5.1.1",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "unit": "°C",
   "scale": 10
@@ -404,7 +404,7 @@
   "desc": "How long the threshold must be crossed before zone 2 switches.",
   "sensys": "5.1.2",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "unit": "min"
  },
@@ -428,7 +428,7 @@
   "desc": "Whether zone 2 lowers its flow quickly at night (0/1).",
   "sensys": "5.2.8",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "enum": {
    "0": "off",
@@ -606,7 +606,7 @@
   "desc": "Controller type for zone 3 (0..2). Meaning still to be confirmed.",
   "sensys": "6.8.3",
   "writable": "yes, installer - do not change",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "icon": "mdi:cog"
  },
@@ -616,7 +616,7 @@
   "desc": "Whether zone 3 switches heating on by itself based on outdoor temperature (0/1).",
   "sensys": "6.1.0",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "enum": {
    "0": "off",
@@ -630,7 +630,7 @@
   "desc": "Outdoor temperature below which zone 3 starts heating automatically.",
   "sensys": "6.1.1",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "unit": "°C",
   "scale": 10
@@ -641,7 +641,7 @@
   "desc": "How long the threshold must be crossed before zone 3 switches.",
   "sensys": "6.1.2",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "unit": "min"
  },
@@ -665,7 +665,7 @@
   "desc": "Whether zone 3 lowers its flow quickly at night (0/1).",
   "sensys": "6.2.8",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": true,
   "enum": {
    "0": "off",
@@ -739,7 +739,7 @@
   "desc": "1.9.8; raw value in minutes (28860 = 481 h, the manual default), published in hours.",
   "sensys": "1.9.8",
   "writable": "yes",
-  "ha": false,
+  "ha": true,
   "signed": false,
   "icon": "mdi:calendar-refresh",
   "unit": "h",
@@ -893,5 +893,27 @@
    "1": "partial",
    "2": "full"
   }
+ },
+ "c9c1": {
+  "key": "z1_humidity",
+  "name": "Sensys relative humidity",
+  "desc": "Relative humidity in % measured by the Sensys room unit (zone 1). The energy manager broadcasts it as c9c1; the Sensys broadcast 489d carries the same value in its first byte. Reads a few points below other room sensors.",
+  "sensys": "4.3.7",
+  "writable": "no (measured)",
+  "ha": true,
+  "signed": false,
+  "unit": "%",
+  "icon": "mdi:water-percent"
+ },
+ "ca2a": {
+  "key": "dhw_cleanse_max_duration",
+  "name": "DHW thermal cleanse max duration",
+  "desc": "1.23.2; longest time the anti-legionella heat-up may take, in hours (0-24, 6 here). If the cleanse temperature is not reached in time, the energy manager reports error 2P2.",
+  "sensys": "1.23.2",
+  "writable": "installer",
+  "ha": true,
+  "signed": false,
+  "unit": "h",
+  "icon": "mdi:timer-sand"
  }
 }

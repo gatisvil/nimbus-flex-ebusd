@@ -49,14 +49,14 @@ up as unavailable entities.
 | Group | Examples |
 |---|---|
 | Heat pump | flow / return temperature, flow rate, electric power, compressor frequency, heat pump mode, refrigerant temperatures and pressures, fan speed, pumps, 3-way valve, starts and hours, last error, last inverter error code |
-| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, energy manager state, backup heater, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only, cooling), eBUS signal and ebusd uptime (diagnostic) |
+| Energy manager | outdoor temperature, system flow temperature and setpoint, DHW tank temperature, heating circuit pressure, Sensys relative humidity, energy manager state, backup heater 1 and running backup heater stages, quiet mode (enabled / active / window), holiday, active error, last error, hours by mode (heating, DHW, DHW and buffer, heat pump only, cooling), eBUS signal and ebusd uptime (diagnostic) |
 | Gateway | Wi-Fi on/off and state, Internet time, Internet outdoor temperature |
 | Energy | heating, DHW and cooling electric energy, backup heater energy for heating and DHW (kWh, `total_increasing`, usable in the Energy dashboard) |
 | Buffer | upper / lower temperature, status, setpoint in effect, comfort / eco setpoints, setpoint level |
 | DHW | comfort / reduced temperature, current target, program level, comfort function, boost, thermal cleanse |
 | Zones 1–3 | comfort / reduced temperature, current room target, flow target, heat request, mode, heating curve offset and slope, flow limits, automatic winter mode (threshold, delay), quick night setback, heating controller |
 | Schedules | buffer, DHW and zone 1 *schedule now* (comfort / eco from the weekly program, today's comfort hours in an attribute) |
-| Inputs and settings | Sensys inputs TA1/TA2, AUX 1/2, HV 1/2 and AUX outputs, heating mode, hybrid status, buffer enabled, buffer charge mode, buffer setpoint mode, cooling function, diverter valves, HV input 1 configuration, thermal cleanse interval, error history 1–9, installer settings (`inst_*`) |
+| Inputs and settings | Sensys inputs TA1/TA2, AUX 1/2, HV 1/2 and AUX outputs, heating mode, hybrid status, buffer enabled, buffer charge mode, buffer setpoint mode, cooling function, diverter valves, HV input 1 configuration, thermal cleanse interval and maximum duration, error history 1–9, installer settings (`inst_*`) |
 
 The full list, with the MQTT topic and field of every entity, is in
 `custom_components/nimbus_flex/catalog.py`. Values marked *unconfirmed* in the
@@ -82,6 +82,24 @@ Things to know:
   heater energy shows up in the hour of that read. Version 0.5.5 replaces the disabled
   entities *Counter 4ada (unconfirmed)* and *Counter 4cda (unconfirmed)*; Home Assistant
   then lists those as no longer provided, and you can delete them.
+- *Backup heater stages running* is the energy manager's `4bfd` bit field (bit 0 =
+  stage 1, bit 2 = stage 2), which Sensys reads every ~10 s: *off*, *stage 1*, *stage 2*
+  or *stages 1 + 2*. It was checked against the heater energy counters on a Nimbus Flex
+  80 S, where stage 1 is 2 kW and both stages 4 kW; both stages run during DHW boost and
+  thermal cleanse. Other units use `4bfd` differently: there the state is *unknown* and
+  the `raw_value` attribute shows the number. Version 0.5.6 replaces the disabled entity
+  *4bfd heat sources (unconfirmed)*, which you can then delete.
+- *Sensys relative humidity* is the humidity measured by the Sensys room unit (energy
+  manager broadcast `c9c1`). It comes from the decoder, which publishes it only if your
+  `decoder/catalog.json` has `c9c1` with `"ha": true` (the repository's catalogue has it
+  from 0.5.6). It reads a few points below other room humidity sensors.
+- Up to 0.5.5 the repository's `decoder/catalog.json` had `"ha": false` for 16 IDs that
+  the integration reads (automatic winter mode, its threshold and delay, quick night
+  setback and heating controller of zones 1–3, and the thermal cleanse interval), so
+  with that catalogue those entities never appeared. From 0.5.6 every entry has
+  `"ha": true`. Likewise, `ebusd/nimbus_local.csv` now has the polls for the Sensys
+  inputs and outputs, pumps and valves, buffer charge hours and installer settings
+  (`sensys_*`, `buffer_charge_hours`, `inst_*`) that those entities use.
 - *Schedule now* is worked out from the decoder's copy of the weekly program (day `0`
   is Sunday, 48 half-hour slots) and the Home Assistant clock, and is re-checked on
   every full and half hour. If the Sensys clock is far off, the energy manager may
